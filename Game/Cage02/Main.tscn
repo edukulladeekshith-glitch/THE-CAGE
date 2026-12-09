@@ -603,15 +603,10 @@ volume_db = -6.0
 
 [node name="MissionPoster" parent="." instance=ExtResource("6_poster")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.96, 1.65, 1.35)
-poster_title = "CAGE 02 — MISSION OBJECTIVE"
-poster_body = "1. Your flashlight is stored in your bag. Press F to equip or toggle it.
-2. Explore the dark chamber.
-3. Locate and inspect wall panels A, B, C and D.
-4. Count the illuminated lights on each panel.
-5. Use your observations to determine the four-digit exit code.
-6. Enter the code using the exit keypad.
-7. Unlock the door and escape."
-poster_footer = "OBSERVE CAREFULLY. THINK BEFORE YOU ENTER THE CODE."
+poster_title = "YOUR OBJECTIVE"
+poster_body = "Explore the darkness. Discover what the chamber hides.
+Find your way out."
+poster_footer = ""
 accent_color = Color(0.58, 0.66, 0.76, 1)
 backing_color = Color(0.035, 0.04, 0.048, 1)
 frame_color = Color(0.12, 0.14, 0.17, 1)
