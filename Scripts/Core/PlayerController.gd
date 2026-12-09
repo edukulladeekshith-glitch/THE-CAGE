@@ -3,6 +3,7 @@ extends CharacterBody3D
 signal flashlight_toggled(is_active: bool)
 
 const ProceduralAudio = preload("res://Scripts/ProceduralAudio.gd")
+const ProceduralMaterials = preload("res://Scripts/ProceduralMaterials.gd")
 
 @export var move_speed: float = 4.8
 @export var mouse_sensitivity: float = 0.0025
@@ -30,6 +31,9 @@ var _lens_mat: StandardMaterial3D
 func _ready() -> void:
 	GameState.ensure_input_actions()
 	flashlight_click.stream = ProceduralAudio.create_flashlight_click()
+
+	$FP_Camera/FlashlightRig/FlashlightHandle.material_override = ProceduralMaterials.create_brushed_metal(Color(0.08, 0.09, 0.11), 0.85, 0.35)
+	$FP_Camera/FlashlightRig/FlashlightHead.material_override = ProceduralMaterials.create_brushed_metal(Color(0.22, 0.25, 0.29), 0.9, 0.26)
 
 	_lens_mat = StandardMaterial3D.new()
 	_lens_mat.albedo_color = Color(0.18, 0.2, 0.22)

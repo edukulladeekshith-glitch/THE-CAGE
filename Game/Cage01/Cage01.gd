@@ -96,10 +96,17 @@ func _ready() -> void:
 
 
 func _apply_procedural_materials() -> void:
-	var gunmetal_mat := ProceduralMaterials.create_brushed_metal(Color("#121821"), 0.82, 0.34, Vector3(2.0, 2.0, 2.0), 0.25)
-	var floor_mat := ProceduralMaterials.create_brushed_metal(Color("#1B2430"), 0.65, 0.38, Vector3(1.8, 1.8, 1.8), 0.22)
-	var panel_mat := ProceduralMaterials.create_panel_armor(Color("#1F2A38"), 0.35, 0.54)
-	var door_slab_mat := ProceduralMaterials.create_brushed_metal(Color("#253242"), 0.72, 0.36, Vector3(2.0, 2.0, 2.0), 0.22)
+	var gunmetal_mat := ProceduralMaterials.create_brushed_metal(Color("#121821"), 0.82, 0.34, Vector3(0.75, 0.75, 0.75), 0.25)
+	var floor_mat := ProceduralMaterials.create_floor_surface(Color("#1B2430"), 0.38, 0.56)
+	var subfloor_mat := ProceduralMaterials.create_floor_surface(Color("#0F141C"), 0.22, 0.78)
+	var panel_mat := ProceduralMaterials.create_concrete_wall(Color("#1F2A38"), 0.14, 0.74)
+	var back_wall_mat := ProceduralMaterials.create_concrete_wall(Color("#151C26"), 0.16, 0.78)
+	var door_slab_mat := ProceduralMaterials.create_brushed_metal(Color("#253242"), 0.78, 0.34, Vector3(0.75, 0.75, 0.75), 0.25)
+
+	$Chamber/Floor/FloorMesh.material_override = subfloor_mat
+	$Chamber/Ceiling.material_override = back_wall_mat
+	for wall_name in ["NorthWall", "WestWall", "EastWall", "SouthWall_Left", "SouthWall_Right", "SouthWall_Top"]:
+		(get_node("Chamber/%s/Mesh" % wall_name) as MeshInstance3D).material_override = back_wall_mat
 
 	for child in $Chamber/FloorDeck.get_children():
 		if child is MeshInstance3D and child.name.begins_with("Tile_"):

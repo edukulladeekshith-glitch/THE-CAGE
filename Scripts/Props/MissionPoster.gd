@@ -1,5 +1,7 @@
 extends Node3D
 
+const ProceduralMaterials = preload("res://Scripts/ProceduralMaterials.gd")
+
 @export var poster_title: String = "CAGE 01 — MISSION OBJECTIVE"
 @export_multiline var poster_body: String = "1. Locate the control console."
 @export var poster_footer: String = ""
@@ -44,18 +46,10 @@ func apply_poster_content() -> void:
 		footer_label.outline_size = 0 if custom_text_colors else 3
 
 	if frame_mesh:
-		var frame_mat := StandardMaterial3D.new()
-		frame_mat.albedo_color = frame_color
-		frame_mat.metallic = 0.72
-		frame_mat.roughness = 0.42
-		frame_mesh.material_override = frame_mat
+		frame_mesh.material_override = ProceduralMaterials.create_brushed_metal(frame_color, 0.75, 0.36)
 
 	if backing_mesh:
-		_back_mat = StandardMaterial3D.new()
-		_back_mat.albedo_color = backing_color
-		_back_mat.metallic = 0.08
-		_back_mat.roughness = 0.85
-		_back_mat.emission_enabled = false
+		_back_mat = ProceduralMaterials.create_paper_surface(backing_color, 0.88)
 		backing_mesh.material_override = _back_mat
 
 	if header_bar:

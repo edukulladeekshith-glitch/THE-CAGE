@@ -122,13 +122,14 @@ func _ready() -> void:
 
 
 func _apply_cage03_materials() -> void:
-	# Light Blue + White visual theme (balanced exposure, crisp contrast)
-	var floor_mat := ProceduralMaterials.create_dark_surface(Color("#B8D2EA"), 0.14, 0.62, Vector3(2.4, 2.4, 2.4), 0.14, 6101)
-	var wall_mat := ProceduralMaterials.create_dark_surface(Color("#DCE9F6"), 0.06, 0.72, Vector3(2.0, 2.0, 2.0), 0.12, 6113)
-	var ceiling_mat := ProceduralMaterials.create_dark_surface(Color("#CFE1F2"), 0.06, 0.75, Vector3(2.0, 2.0, 2.0), 0.1, 6119)
-	var pillar_mat := ProceduralMaterials.create_dark_surface(Color("#60A5FA"), 0.3, 0.45, Vector3(1.6, 1.6, 1.6), 0.12, 6131)
-	var furniture_mat := ProceduralMaterials.create_dark_surface(Color("#93C5FD"), 0.22, 0.5, Vector3(1.5, 1.5, 1.5), 0.12, 6151)
-	var door_mat := ProceduralMaterials.create_dark_surface(Color("#7DB8F2"), 0.38, 0.4, Vector3(1.8, 1.8, 1.8), 0.15, 6173)
+	# Light Blue + White visual theme with photorealistic PBR maps
+	var floor_mat := ProceduralMaterials.create_floor_surface(Color("#B8D2EA"), 0.14, 0.58)
+	var wall_mat := ProceduralMaterials.create_concrete_wall(Color("#DCE9F6"), 0.04, 0.76)
+	var ceiling_mat := ProceduralMaterials.create_concrete_wall(Color("#CFE1F2"), 0.04, 0.78)
+	var pillar_mat := ProceduralMaterials.create_brushed_metal(Color("#60A5FA"), 0.58, 0.38)
+	var furniture_mat := ProceduralMaterials.create_brushed_metal(Color("#93C5FD"), 0.42, 0.44)
+	var door_mat := ProceduralMaterials.create_brushed_metal(Color("#7DB8F2"), 0.68, 0.34)
+	var slate_mat := ProceduralMaterials.create_brushed_metal(Color("#1E293B"), 0.72, 0.38)
 
 	$Chamber/Floor/FloorMesh.material_override = floor_mat
 	$Chamber/Ceiling.material_override = ceiling_mat
@@ -169,11 +170,10 @@ func _apply_cage03_materials() -> void:
 
 	_keypad_led_mat = ProceduralMaterials.create_emissive_trim(Color("#E74C3C"), 1.8)
 	keypad_led.material_override = _keypad_led_mat
+	$KeypadUnit/KeypadBody.material_override = pillar_mat
+	$FloorClue/SlateMesh.material_override = slate_mat
 
-	_plaque_board_mat = StandardMaterial3D.new()
-	_plaque_board_mat.albedo_color = Color("#E8F3FC")
-	_plaque_board_mat.roughness = 0.55
-	_plaque_board_mat.emission_enabled = false
+	_plaque_board_mat = ProceduralMaterials.create_paper_surface(Color("#E8F3FC"), 0.78)
 	plaque_board.material_override = _plaque_board_mat
 
 	_clue_glint_mat = StandardMaterial3D.new()

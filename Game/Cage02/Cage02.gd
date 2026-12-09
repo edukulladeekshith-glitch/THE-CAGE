@@ -95,11 +95,12 @@ func _ready() -> void:
 
 
 func _apply_dark_materials() -> void:
-	var floor_mat := ProceduralMaterials.create_dark_surface(Color("#101216"), 0.18, 0.82, Vector3(2.4, 2.4, 2.4), 0.24, 4409)
-	var wall_mat := ProceduralMaterials.create_dark_surface(Color("#0D0F13"), 0.22, 0.78, Vector3(2.0, 2.0, 2.0), 0.2, 4421)
-	var pillar_mat := ProceduralMaterials.create_dark_surface(Color("#1A1E24"), 0.48, 0.56, Vector3(1.6, 1.6, 1.6), 0.18, 4451)
-	var furniture_mat := ProceduralMaterials.create_dark_surface(Color("#1D2128"), 0.38, 0.62, Vector3(1.5, 1.5, 1.5), 0.16, 4483)
-	var door_mat := ProceduralMaterials.create_dark_surface(Color("#171B21"), 0.68, 0.42, Vector3(1.8, 1.8, 1.8), 0.22, 4507)
+	var floor_mat := ProceduralMaterials.create_floor_surface(Color("#101216"), 0.18, 0.78)
+	var wall_mat := ProceduralMaterials.create_concrete_wall(Color("#0D0F13"), 0.06, 0.84)
+	var pillar_mat := ProceduralMaterials.create_brushed_metal(Color("#1A1E24"), 0.72, 0.38)
+	var furniture_mat := ProceduralMaterials.create_brushed_metal(Color("#1D2128"), 0.58, 0.46)
+	var door_mat := ProceduralMaterials.create_brushed_metal(Color("#171B21"), 0.8, 0.34)
+	var slate_mat := ProceduralMaterials.create_brushed_metal(Color("#23272E"), 0.75, 0.36)
 
 	$Chamber/Floor/FloorMesh.material_override = floor_mat
 	$Chamber/Ceiling.material_override = wall_mat
@@ -133,6 +134,8 @@ func _apply_dark_materials() -> void:
 
 	_keypad_led_mat = ProceduralMaterials.create_emissive_trim(Color("#C0392B"), 2.0)
 	keypad_led.material_override = _keypad_led_mat
+	$KeypadUnit/KeypadBody.material_override = pillar_mat
+	$FloorClue/SlateMesh.material_override = slate_mat
 
 
 func _setup_audio() -> void:

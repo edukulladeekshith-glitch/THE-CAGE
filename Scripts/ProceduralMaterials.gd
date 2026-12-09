@@ -1,87 +1,181 @@
 class_name ProceduralMaterials
 extends RefCounted
 
+const TEX_CONCRETE_ALBEDO := "res://Assets/Textures/concrete_albedo.png"
+const TEX_CONCRETE_NORMAL := "res://Assets/Textures/concrete_normal.png"
+const TEX_CONCRETE_ROUGH := "res://Assets/Textures/concrete_roughness.png"
+
+const TEX_FLOOR_ALBEDO := "res://Assets/Textures/floor_albedo.png"
+const TEX_FLOOR_NORMAL := "res://Assets/Textures/floor_normal.png"
+const TEX_FLOOR_ROUGH := "res://Assets/Textures/floor_roughness.png"
+
+const TEX_METAL_ALBEDO := "res://Assets/Textures/metal_albedo.png"
+const TEX_METAL_NORMAL := "res://Assets/Textures/metal_normal.png"
+const TEX_METAL_ROUGH := "res://Assets/Textures/metal_roughness.png"
+
+const TEX_PAPER_ALBEDO := "res://Assets/Textures/paper_albedo.png"
+const TEX_PAPER_NORMAL := "res://Assets/Textures/paper_normal.png"
+const TEX_PAPER_ROUGH := "res://Assets/Textures/paper_roughness.png"
+
+static var _tex_cache: Dictionary = {}
+
+
+static func _get_tex(path: String) -> Texture2D:
+	if _tex_cache.has(path):
+		return _tex_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		if tex:
+			_tex_cache[path] = tex
+			return tex
+	return null
+
+
+static func _apply_pbr_maps(
+	mat: StandardMaterial3D,
+	albedo_path: String,
+	normal_path: String,
+	rough_path: String,
+	uv_scale: Vector3,
+	normal_strength: float,
+	use_triplanar: bool = true
+) -> void:
+	mat.uv1_scale = uv_scale
+	mat.uv1_triplanar = use_triplanar
+	mat.uv1_world_triplanar = use_triplanar
+	if use_triplanar:
+		mat.uv1_triplanar_sharpness = 4.0
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+	var alb := _get_tex(albedo_path)
+	if alb:
+		mat.albedo_texture = alb
+
+	var nrm := _get_tex(normal_path)
+	if nrm:
+		mat.normal_enabled = true
+		mat.normal_scale = normal_strength
+		mat.normal_texture = nrm
+
+	var rgh := _get_tex(rough_path)
+	if rgh:
+		mat.roughness_texture = rgh
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+
 
 static func create_brushed_metal(
 	albedo: Color,
 	metallic: float = 0.82,
 	roughness: float = 0.34,
-	uv_scale: Vector3 = Vector3(2.0, 2.0, 2.0),
+	uv_scale: Vector3 = Vector3(0.75, 0.75, 0.75),
 	bump_strength: float = 0.25
 ) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = albedo
 	mat.metallic = metallic
-	mat.roughness = roughness
-	mat.uv1_scale = uv_scale
-	mat.uv1_triplanar = true
-	mat.uv1_world_triplanar = true
-
-	var noise := FastNoiseLite.new()
-	noise.seed = 1047
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.14
-	noise.fractal_octaves = 2
-
-	var normal_img := noise.get_seamless_image(128, 128)
-	mat.normal_enabled = true
-	mat.normal_scale = 0.08
-	mat.normal_texture = _height_to_normal_texture(normal_img, bump_strength)
-
-	# Subtle clamped roughness variation (0.72..0.95) so surfaces stay satin, never blotchy
-	var rough_noise := FastNoiseLite.new()
-	rough_noise.seed = 2099
-	rough_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	rough_noise.frequency = 0.08
-	var rough_img := rough_noise.get_seamless_image(128, 128)
-	for y in range(rough_img.get_height()):
-		for x in range(rough_img.get_width()):
-			var v := lerpf(0.75, 0.98, rough_img.get_pixel(x, y).r)
-			rough_img.set_pixel(x, y, Color(v, v, v))
-	mat.roughness_texture = ImageTexture.create_from_image(rough_img)
+	# metal_roughness.png has mean ~0.34; scale mat.roughness so target roughness stays accurate
+	mat.roughness = clampf(roughness / 0.34, 0.5, 1.0)
+	var tri_scale := Vector3(0.75, 0.75, 0.75) if uv_scale.x >= 1.4 else uv_scale
+	_apply_pbr_maps(
+		mat,
+		TEX_METAL_ALBEDO,
+		TEX_METAL_NORMAL,
+		TEX_METAL_ROUGH,
+		tri_scale,
+		clampf(bump_strength * 2.2, 0.35, 0.75),
+		true
+	)
 	return mat
 
 
 static func create_panel_armor(
 	albedo: Color = Color("#1F2A36"),
-	metallic: float = 0.35,
-	roughness: float = 0.56
+	metallic: float = 0.2,
+	roughness: float = 0.72
+) -> StandardMaterial3D:
+	return create_concrete_wall(albedo, metallic, roughness, Vector3(0.45, 0.45, 0.45), 0.65)
+
+
+static func create_concrete_wall(
+	albedo: Color,
+	metallic: float = 0.06,
+	roughness: float = 0.82,
+	uv_scale: Vector3 = Vector3(0.42, 0.42, 0.42),
+	normal_strength: float = 0.72
 ) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = albedo
 	mat.metallic = metallic
-	mat.roughness = roughness
-	mat.uv1_scale = Vector3(1.5, 1.5, 1.5)
-	mat.uv1_triplanar = true
-	mat.uv1_world_triplanar = true
-
-	var noise := FastNoiseLite.new()
-	noise.seed = 3313
-	noise.noise_type = FastNoiseLite.TYPE_PERLIN
-	noise.frequency = 0.1
-	noise.fractal_octaves = 3
-	var normal_img := noise.get_seamless_image(128, 128)
-	mat.normal_enabled = true
-	mat.normal_scale = 0.07
-	mat.normal_texture = _height_to_normal_texture(normal_img, 0.22)
+	# concrete_roughness.png has mean ~0.80
+	mat.roughness = clampf(roughness / 0.80, 0.65, 1.0)
+	_apply_pbr_maps(
+		mat,
+		TEX_CONCRETE_ALBEDO,
+		TEX_CONCRETE_NORMAL,
+		TEX_CONCRETE_ROUGH,
+		uv_scale,
+		normal_strength,
+		true
+	)
 	return mat
 
 
-static func _height_to_normal_texture(height_img: Image, strength: float) -> ImageTexture:
-	var w := height_img.get_width()
-	var h := height_img.get_height()
-	var normal_img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	for y in range(h):
-		var ym := (y - 1 + h) % h
-		var yp := (y + 1) % h
-		for x in range(w):
-			var xm := (x - 1 + w) % w
-			var xp := (x + 1) % w
-			var dx := (height_img.get_pixel(xp, y).r - height_img.get_pixel(xm, y).r) * strength
-			var dy := (height_img.get_pixel(x, yp).r - height_img.get_pixel(x, ym).r) * strength
-			var n := Vector3(-dx, -dy, 1.0).normalized()
-			normal_img.set_pixel(x, y, Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5))
-	return ImageTexture.create_from_image(normal_img)
+static func create_floor_surface(
+	albedo: Color,
+	metallic: float = 0.18,
+	roughness: float = 0.68,
+	uv_scale: Vector3 = Vector3(0.48, 0.48, 0.48),
+	normal_strength: float = 0.62
+) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = albedo
+	mat.metallic = metallic
+	# floor_roughness.png has mean ~0.64
+	mat.roughness = clampf(roughness / 0.64, 0.6, 1.0)
+	_apply_pbr_maps(
+		mat,
+		TEX_FLOOR_ALBEDO,
+		TEX_FLOOR_NORMAL,
+		TEX_FLOOR_ROUGH,
+		uv_scale,
+		normal_strength,
+		true
+	)
+	return mat
+
+
+static func create_paper_surface(
+	albedo: Color,
+	roughness: float = 0.88,
+	uv_scale: Vector3 = Vector3(1.6, 2.0, 1.0)
+) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = albedo
+	mat.metallic = 0.0
+	mat.roughness = clampf(roughness / 0.84, 0.75, 1.0)
+	_apply_pbr_maps(
+		mat,
+		TEX_PAPER_ALBEDO,
+		TEX_PAPER_NORMAL,
+		TEX_PAPER_ROUGH,
+		uv_scale,
+		0.45,
+		false
+	)
+	return mat
+
+
+static func create_dark_surface(
+	albedo: Color,
+	metallic: float = 0.28,
+	roughness: float = 0.72,
+	_uv_scale: Vector3 = Vector3(1.8, 1.8, 1.8),
+	bump_strength: float = 0.2,
+	_noise_seed: int = 4409
+) -> StandardMaterial3D:
+	if metallic >= 0.35:
+		return create_brushed_metal(albedo, metallic, roughness, Vector3(0.75, 0.75, 0.75), bump_strength)
+	return create_concrete_wall(albedo, metallic, roughness, Vector3(0.45, 0.45, 0.45), clampf(bump_strength * 3.0, 0.45, 0.78))
 
 
 static func create_emissive_trim(color: Color, energy: float = 1.6) -> StandardMaterial3D:
@@ -109,27 +203,21 @@ void fragment() {
 	vec2 uv = UV;
 	vec3 base_col = mix(u_standby_color.rgb, u_active_color.rgb, u_active);
 
-	// Fine CRT/holo scanlines
 	float scan = 0.82 + 0.18 * sin(uv.y * 140.0 + TIME * mix(2.0, 8.0, u_active));
-	// Sweeping scanner beam
 	float sweep_pos = fract(TIME * mix(0.22, 0.75, u_active));
 	float sweep = exp(-abs(uv.y - sweep_pos) * 28.0) * 0.55;
 
-	// Clean perimeter frame
 	float border_x = smoothstep(0.03, 0.05, uv.x) * smoothstep(0.03, 0.05, 1.0 - uv.x);
 	float border_y = smoothstep(0.04, 0.07, uv.y) * smoothstep(0.04, 0.07, 1.0 - uv.y);
 	float frame_mask = 1.0 - (border_x * border_y);
 
-	// Central waveform / status bars
 	float wave_y = 0.5 + 0.14 * sin(uv.x * 18.0 - TIME * mix(2.0, 9.0, u_active)) * cos(uv.x * 7.0 + TIME * 2.5);
 	float wave = exp(-abs(uv.y - wave_y) * 55.0);
 
-	// Subtle tech grid
 	float grid_x = smoothstep(0.95, 0.99, abs(sin(uv.x * 3.14159 * 8.0)));
 	float grid_y = smoothstep(0.95, 0.99, abs(sin(uv.y * 3.14159 * 5.0)));
 	float grid = max(grid_x, grid_y) * 0.25;
 
-	// Progress / telemetry bar at bottom
 	float bar_region = step(0.14, uv.y) * step(uv.y, 0.22) * step(0.15, uv.x) * step(uv.x, 0.85);
 	float fill_limit = mix(0.32 + 0.06 * sin(TIME * 2.0), 0.85, u_active);
 	float bar_fill = bar_region * step(uv.x, fill_limit);
@@ -192,39 +280,4 @@ void fragment() {
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	return mat
-
-
-static var _normal_tex_cache: Dictionary = {}
-
-
-static func create_dark_surface(
-	albedo: Color,
-	metallic: float = 0.28,
-	roughness: float = 0.72,
-	uv_scale: Vector3 = Vector3(1.8, 1.8, 1.8),
-	bump_strength: float = 0.2,
-	noise_seed: int = 4409
-) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = albedo
-	mat.metallic = metallic
-	mat.roughness = roughness
-	mat.uv1_scale = uv_scale
-	mat.uv1_triplanar = true
-	mat.uv1_world_triplanar = true
-
-	var cache_key := "%d_%.2f" % [noise_seed, bump_strength]
-	if not _normal_tex_cache.has(cache_key):
-		var noise := FastNoiseLite.new()
-		noise.seed = noise_seed
-		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		noise.frequency = 0.12
-		noise.fractal_octaves = 2
-		var img := noise.get_seamless_image(128, 128)
-		_normal_tex_cache[cache_key] = _height_to_normal_texture(img, bump_strength)
-
-	mat.normal_enabled = true
-	mat.normal_scale = 0.08
-	mat.normal_texture = _normal_tex_cache[cache_key]
 	return mat
