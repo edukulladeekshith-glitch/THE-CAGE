@@ -1,0 +1,725 @@
+[gd_scene load_steps=42 format=3]
+
+[ext_resource type="Script" path="res://Game/Cage03/Cage03.gd" id="1_cage03"]
+[ext_resource type="PackedScene" path="res://Scripts/Core/PlayerController.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://Scripts/Props/MissionPoster.tscn" id="3_poster"]
+[ext_resource type="PackedScene" path="res://Game/Cage03/SymbolMark.tscn" id="4_symbol_mark"]
+[ext_resource type="PackedScene" path="res://Game/Cage02/KeypadUI.tscn" id="5_keypad_ui"]
+[ext_resource type="PackedScene" path="res://Game/Cage02/ClueUI.tscn" id="6_clue_ui"]
+[ext_resource type="PackedScene" path="res://UI/CoinHUD.tscn" id="7_coin_hud"]
+[ext_resource type="PackedScene" path="res://UI/CompletionRewardOverlay.tscn" id="8_comp_overlay"]
+
+[sub_resource type="Environment" id="Environment_cage03"]
+background_mode = 1
+background_color = Color(0.008, 0.012, 0.02, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.45, 0.78, 0.98, 1)
+ambient_light_energy = 0.14
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.06
+glow_hdr_threshold = 1.05
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(8.4, 0.2, 11.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(8.4, 0.2, 11.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ceiling"]
+size = Vector3(8.4, 0.2, 8.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ceil_diffuser"]
+size = Vector3(2.4, 0.04, 0.65)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_ns"]
+size = Vector3(8.4, 3.2, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ns"]
+size = Vector3(8.4, 3.2, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_ew"]
+size = Vector3(0.2, 3.2, 8.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ew"]
+size = Vector3(0.2, 3.2, 8.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_south_side"]
+size = Vector3(3.0, 3.2, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_south_side"]
+size = Vector3(3.0, 3.2, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_south_top"]
+size = Vector3(2.4, 0.8, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_south_top"]
+size = Vector3(2.4, 0.8, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar"]
+size = Vector3(0.32, 3.2, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar_strip"]
+size = Vector3(0.04, 2.6, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_door_jamb_v"]
+size = Vector3(0.16, 2.5, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_door_jamb_h"]
+size = Vector3(2.72, 0.18, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_door_status_bar"]
+size = Vector3(1.2, 0.06, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_airlock_side"]
+size = Vector3(0.2, 2.8, 3.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_airlock_side"]
+size = Vector3(0.2, 2.8, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_airlock_back"]
+size = Vector3(3.1, 2.8, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_airlock_back"]
+size = Vector3(3.1, 2.8, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_airlock_ceil"]
+size = Vector3(3.1, 0.2, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_desk"]
+size = Vector3(1.15, 0.82, 0.72)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_desk"]
+size = Vector3(1.15, 0.82, 0.72)
+
+[sub_resource type="BoxMesh" id="BoxMesh_crate"]
+size = Vector3(0.95, 0.85, 0.95)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_crate"]
+size = Vector3(0.95, 0.85, 0.95)
+
+[sub_resource type="BoxMesh" id="BoxMesh_monolith"]
+size = Vector3(0.82, 2.2, 1.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_monolith"]
+size = Vector3(0.82, 2.2, 1.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bench"]
+size = Vector3(0.75, 0.52, 1.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bench"]
+size = Vector3(0.75, 0.52, 1.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_plaque_board"]
+size = Vector3(1.55, 0.42, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_plaque_board"]
+albedo_color = Color(0.06, 0.08, 0.11, 1)
+metallic = 0.65
+roughness = 0.45
+
+[sub_resource type="BoxMesh" id="BoxMesh_door_leaf"]
+size = Vector3(1.2, 2.4, 0.14)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_leaf"]
+size = Vector3(1.2, 2.4, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_door_strip"]
+size = Vector3(0.05, 1.95, 0.17)
+
+[sub_resource type="BoxMesh" id="BoxMesh_keypad_body"]
+size = Vector3(0.24, 0.34, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_keypad_led"]
+size = Vector3(0.05, 0.04, 0.03)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_keypad"]
+radius = 1.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_clue_slate"]
+size = Vector3(0.36, 0.028, 0.26)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_clue_slate"]
+albedo_color = Color(0.09, 0.12, 0.16, 1)
+metallic = 0.72
+roughness = 0.38
+
+[sub_resource type="BoxMesh" id="BoxMesh_clue_strip"]
+size = Vector3(0.26, 0.01, 0.025)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_clue_glint"]
+albedo_color = Color(0.35, 0.78, 1, 1)
+emission_enabled = true
+emission = Color(0.32, 0.75, 0.98, 1)
+emission_energy_multiplier = 0.9
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_clue"]
+radius = 1.35
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_exit"]
+size = Vector3(2.2, 2.4, 1.6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_header"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.03, 0.048, 0.075, 0.8)
+border_width_left = 3
+border_color = Color(0.32, 0.78, 0.98, 0.92)
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_prompt"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.035, 0.055, 0.085, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.8, 0.98, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_reticle"]
+bg_color = Color(0.68, 0.92, 1, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="Cage03_Main" type="Node3D"]
+script = ExtResource("1_cage03")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_cage03")
+
+[node name="Main_Spot_Light" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 3.05, 0)
+light_color = Color(0.68, 0.88, 1, 1)
+light_energy = 3.8
+shadow_enabled = true
+shadow_blur = 1.4
+spot_range = 10.0
+spot_attenuation = 0.72
+spot_angle = 80.0
+
+[node name="Chamber_Fill_Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0.4)
+light_color = Color(0.45, 0.82, 1, 1)
+light_energy = 0.55
+omni_range = 8.0
+
+[node name="CycleTimer" type="Timer" parent="."]
+one_shot = true
+
+[node name="Cycle_Click_Sound" type="AudioStreamPlayer" parent="."]
+volume_db = -10.0
+
+[node name="Chamber" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 1.5)
+
+[node name="FloorMesh" type="MeshInstance3D" parent="Chamber/Floor"]
+mesh = SubResource("BoxMesh_floor")
+
+[node name="FloorShape" type="CollisionShape3D" parent="Chamber/Floor"]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="Ceiling" type="MeshInstance3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ceiling")
+
+[node name="CeilingLightDiffuser" type="MeshInstance3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.18, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ceil_diffuser")
+
+[node name="NorthWall" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -4.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/NorthWall"]
+mesh = SubResource("BoxMesh_wall_ns")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/NorthWall"]
+shape = SubResource("BoxShape3D_wall_ns")
+
+[node name="WestWall" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 1.6, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/WestWall"]
+mesh = SubResource("BoxMesh_wall_ew")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/WestWall"]
+shape = SubResource("BoxShape3D_wall_ew")
+
+[node name="EastWall" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 1.6, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/EastWall"]
+mesh = SubResource("BoxMesh_wall_ew")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/EastWall"]
+shape = SubResource("BoxShape3D_wall_ew")
+
+[node name="SouthWall_Left" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 1.6, 4.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/SouthWall_Left"]
+mesh = SubResource("BoxMesh_wall_south_side")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/SouthWall_Left"]
+shape = SubResource("BoxShape3D_wall_south_side")
+
+[node name="SouthWall_Right" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 1.6, 4.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/SouthWall_Right"]
+mesh = SubResource("BoxMesh_wall_south_side")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/SouthWall_Right"]
+shape = SubResource("BoxShape3D_wall_south_side")
+
+[node name="SouthWall_Top" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 4.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/SouthWall_Top"]
+mesh = SubResource("BoxMesh_wall_south_top")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/SouthWall_Top"]
+shape = SubResource("BoxShape3D_wall_south_top")
+
+[node name="Pillars" type="Node3D" parent="Chamber"]
+
+[node name="Pillar_NW" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.84, 1.6, -3.84)
+mesh = SubResource("BoxMesh_pillar")
+
+[node name="Strip_NW" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.66, 1.6, -3.66)
+mesh = SubResource("BoxMesh_pillar_strip")
+
+[node name="Pillar_NE" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.84, 1.6, -3.84)
+mesh = SubResource("BoxMesh_pillar")
+
+[node name="Strip_NE" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.66, 1.6, -3.66)
+mesh = SubResource("BoxMesh_pillar_strip")
+
+[node name="Pillar_SW" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.84, 1.6, 3.84)
+mesh = SubResource("BoxMesh_pillar")
+
+[node name="Strip_SW" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.66, 1.6, 3.66)
+mesh = SubResource("BoxMesh_pillar_strip")
+
+[node name="Pillar_SE" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.84, 1.6, 3.84)
+mesh = SubResource("BoxMesh_pillar")
+
+[node name="Strip_SE" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.66, 1.6, 3.66)
+mesh = SubResource("BoxMesh_pillar_strip")
+
+[node name="DoorFrame" type="Node3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.02)
+
+[node name="Jamb_Left" type="MeshInstance3D" parent="Chamber/DoorFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.26, 1.25, 0)
+mesh = SubResource("BoxMesh_door_jamb_v")
+
+[node name="Jamb_Right" type="MeshInstance3D" parent="Chamber/DoorFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.26, 1.25, 0)
+mesh = SubResource("BoxMesh_door_jamb_v")
+
+[node name="Header" type="MeshInstance3D" parent="Chamber/DoorFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.48, 0)
+mesh = SubResource("BoxMesh_door_jamb_h")
+
+[node name="Door_Status_Bar" type="MeshInstance3D" parent="Chamber/DoorFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -0.14)
+mesh = SubResource("BoxMesh_door_status_bar")
+
+[node name="AirlockCorridor" type="Node3D" parent="Chamber"]
+
+[node name="Airlock_Left" type="StaticBody3D" parent="Chamber/AirlockCorridor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 1.4, 5.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/AirlockCorridor/Airlock_Left"]
+mesh = SubResource("BoxMesh_airlock_side")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/AirlockCorridor/Airlock_Left"]
+shape = SubResource("BoxShape3D_airlock_side")
+
+[node name="Airlock_Right" type="StaticBody3D" parent="Chamber/AirlockCorridor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.45, 1.4, 5.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/AirlockCorridor/Airlock_Right"]
+mesh = SubResource("BoxMesh_airlock_side")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/AirlockCorridor/Airlock_Right"]
+shape = SubResource("BoxShape3D_airlock_side")
+
+[node name="Airlock_Back" type="StaticBody3D" parent="Chamber/AirlockCorridor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 7.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/AirlockCorridor/Airlock_Back"]
+mesh = SubResource("BoxMesh_airlock_back")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/AirlockCorridor/Airlock_Back"]
+shape = SubResource("BoxShape3D_airlock_back")
+
+[node name="Airlock_Ceiling" type="MeshInstance3D" parent="Chamber/AirlockCorridor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 5.6)
+mesh = SubResource("BoxMesh_airlock_ceil")
+
+[node name="Furniture" type="Node3D" parent="."]
+
+[node name="CryoDesk_NW" type="StaticBody3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.75, 0, -2.55)
+
+[node name="Mesh" type="MeshInstance3D" parent="Furniture/CryoDesk_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0)
+mesh = SubResource("BoxMesh_desk")
+
+[node name="Shape" type="CollisionShape3D" parent="Furniture/CryoDesk_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0)
+shape = SubResource("BoxShape3D_desk")
+
+[node name="StorageCrate_West" type="StaticBody3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.95, 0, 1.35)
+
+[node name="Mesh" type="MeshInstance3D" parent="Furniture/StorageCrate_West"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+mesh = SubResource("BoxMesh_crate")
+
+[node name="Shape" type="CollisionShape3D" parent="Furniture/StorageCrate_West"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("BoxShape3D_crate")
+
+[node name="ServerMonolith_NE" type="StaticBody3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 0, -2.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Furniture/ServerMonolith_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("BoxMesh_monolith")
+
+[node name="Shape" type="CollisionShape3D" parent="Furniture/ServerMonolith_NE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("BoxShape3D_monolith")
+
+[node name="EquipmentBench_East" type="StaticBody3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.95, 0, 1.9)
+
+[node name="Mesh" type="MeshInstance3D" parent="Furniture/EquipmentBench_East"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26, 0)
+mesh = SubResource("BoxMesh_bench")
+
+[node name="Shape" type="CollisionShape3D" parent="Furniture/EquipmentBench_East"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26, 0)
+shape = SubResource("BoxShape3D_bench")
+
+[node name="LowCrate_SW" type="StaticBody3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 0, 2.75)
+
+[node name="Mesh" type="MeshInstance3D" parent="Furniture/LowCrate_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+mesh = SubResource("BoxMesh_crate")
+
+[node name="Shape" type="CollisionShape3D" parent="Furniture/LowCrate_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("BoxShape3D_crate")
+
+[node name="MissionPoster" parent="." instance=ExtResource("3_poster")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.15, 1.64, -3.96)
+poster_title = "CAGE 03 — MISSION OBJECTIVE"
+poster_body = "1. Observe the chamber carefully.
+2. Pay attention to the repeating lighting cycle.
+3. Study the reference symbols beside the exit.
+4. Observe the hidden markings during the blackout.
+5. Match the symbols with their corresponding digits.
+6. Enter the correct sequence into the exit terminal.
+7. Unlock the door and escape."
+poster_footer = "OBSERVE. INVESTIGATE. SOLVE. ESCAPE."
+accent_color = Color(0.35, 0.84, 1, 1)
+backing_color = Color(0.03, 0.045, 0.068, 1)
+frame_color = Color(0.1, 0.14, 0.19, 1)
+light_energy = 0.32
+
+[node name="ReferencePlaque" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.22, 1.86, 3.95)
+
+[node name="Board" type="MeshInstance3D" parent="ReferencePlaque"]
+material_override = SubResource("StandardMaterial3D_plaque_board")
+mesh = SubResource("BoxMesh_plaque_board")
+
+[node name="PlaqueLight" type="OmniLight3D" parent="ReferencePlaque"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.35)
+light_color = Color(0.45, 0.86, 1, 1)
+light_energy = 0.45
+omni_range = 1.6
+
+[node name="Marks" type="Node3D" parent="ReferencePlaque"]
+transform = Transform3D(0.72, 0, 0, 0, 0.72, 0, 0, 0, 0.72, 0, 0, 0.035)
+
+[node name="Seq_1" parent="ReferencePlaque/Marks" instance=ExtResource("4_symbol_mark")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0, 0)
+symbol_kind = 0
+prefix_text = "1:"
+is_hidden_blackout_marking = false
+glow_energy = 1.5
+omni_energy = 0.0
+
+[node name="Seq_2" parent="ReferencePlaque/Marks" instance=ExtResource("4_symbol_mark")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0, 0)
+symbol_kind = 1
+prefix_text = "2:"
+is_hidden_blackout_marking = false
+glow_energy = 1.5
+omni_energy = 0.0
+
+[node name="Seq_3" parent="ReferencePlaque/Marks" instance=ExtResource("4_symbol_mark")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 0)
+symbol_kind = 2
+prefix_text = "3:"
+is_hidden_blackout_marking = false
+glow_energy = 1.5
+omni_energy = 0.0
+
+[node name="Seq_4" parent="ReferencePlaque/Marks" instance=ExtResource("4_symbol_mark")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0, 0)
+symbol_kind = 3
+prefix_text = "4:"
+is_hidden_blackout_marking = false
+glow_energy = 1.5
+omni_energy = 0.0
+
+[node name="HiddenMarkings" type="Node3D" parent="."]
+
+[node name="Marking_Triangle" parent="HiddenMarkings" instance=ExtResource("4_symbol_mark")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.94, 1.58, -0.6)
+symbol_kind = 0
+suffix_text = "4"
+
+[node name="Marking_Diamond" parent="HiddenMarkings" instance=ExtResource("4_symbol_mark")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.85, 1.65, -3.94)
+symbol_kind = 1
+suffix_text = "7"
+
+[node name="Marking_Square" parent="HiddenMarkings" instance=ExtResource("4_symbol_mark")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.94, 1.58, -0.2)
+symbol_kind = 2
+suffix_text = "1"
+
+[node name="Marking_Circle" parent="HiddenMarkings" instance=ExtResource("4_symbol_mark")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.25, 1.58, 3.94)
+symbol_kind = 3
+suffix_text = "9"
+
+[node name="Door" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.05)
+
+[node name="LeftDoor" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.2, 0)
+mesh = SubResource("BoxMesh_door_leaf")
+
+[node name="LeftDoor_Strip" type="MeshInstance3D" parent="Door/LeftDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 0, 0)
+mesh = SubResource("BoxMesh_door_strip")
+
+[node name="LeftDoorBody" type="StaticBody3D" parent="Door/LeftDoor"]
+
+[node name="LeftDoorShape" type="CollisionShape3D" parent="Door/LeftDoor/LeftDoorBody"]
+shape = SubResource("BoxShape3D_door_leaf")
+
+[node name="RightDoor" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.2, 0)
+mesh = SubResource("BoxMesh_door_leaf")
+
+[node name="RightDoor_Strip" type="MeshInstance3D" parent="Door/RightDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.52, 0, 0)
+mesh = SubResource("BoxMesh_door_strip")
+
+[node name="RightDoorBody" type="StaticBody3D" parent="Door/RightDoor"]
+
+[node name="RightDoorShape" type="CollisionShape3D" parent="Door/RightDoor/RightDoorBody"]
+shape = SubResource("BoxShape3D_door_leaf")
+
+[node name="Door_Sound" type="AudioStreamPlayer3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+
+[node name="Door_Status_Light" type="OmniLight3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.38, -0.32)
+light_color = Color(0.905882, 0.298039, 0.235294, 1)
+light_energy = 0.55
+omni_range = 2.6
+
+[node name="KeypadUnit" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.56, 1.25, 3.92)
+
+[node name="KeypadBody" type="MeshInstance3D" parent="KeypadUnit"]
+mesh = SubResource("BoxMesh_keypad_body")
+
+[node name="KeypadLED" type="MeshInstance3D" parent="KeypadUnit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, -0.04)
+mesh = SubResource("BoxMesh_keypad_led")
+
+[node name="KeypadLight" type="OmniLight3D" parent="KeypadUnit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, -0.18)
+light_color = Color(0.905882, 0.298039, 0.235294, 1)
+light_energy = 0.3
+omni_range = 1.2
+
+[node name="KeypadArea" type="Area3D" parent="KeypadUnit"]
+
+[node name="TriggerShape" type="CollisionShape3D" parent="KeypadUnit/KeypadArea"]
+shape = SubResource("SphereShape3D_keypad")
+
+[node name="FloorClue" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0.015, -2.15)
+
+[node name="SlateMesh" type="MeshInstance3D" parent="FloorClue"]
+material_override = SubResource("StandardMaterial3D_clue_slate")
+mesh = SubResource("BoxMesh_clue_slate")
+
+[node name="SlateGlint" type="MeshInstance3D" parent="FloorClue"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.016, 0.08)
+material_override = SubResource("StandardMaterial3D_clue_glint")
+mesh = SubResource("BoxMesh_clue_strip")
+
+[node name="TriggerShape" type="CollisionShape3D" parent="FloorClue"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("SphereShape3D_clue")
+
+[node name="ExitZone" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 5.4)
+
+[node name="ExitShape" type="CollisionShape3D" parent="ExitZone"]
+shape = SubResource("BoxShape3D_exit")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.0)
+allow_flashlight = false
+
+[node name="Ambient_Audio" type="AudioStreamPlayer" parent="."]
+volume_db = -12.0
+
+[node name="Complete_Sound" type="AudioStreamPlayer" parent="."]
+volume_db = -6.0
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HeaderPanel" type="PanelContainer" parent="UI/HUD"]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 20.0
+offset_right = 490.0
+offset_bottom = 108.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_header")
+
+[node name="HeaderVBox" type="VBoxContainer" parent="UI/HUD/HeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Cage_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "THE CAGE  //  CHAMBER 03: BLACKOUT CYCLE"
+
+[node name="Status_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.85, 0.98, 1)
+theme_override_font_sizes/font_size = 13
+text = "OBJECTIVE: OBSERVE LIGHT CYCLE  ·  UNLOCK SOUTH EXIT"
+
+[node name="Phase_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "LIGHTING: ON (5s)"
+
+[node name="Reticle" type="Panel" parent="UI/HUD"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -3.0
+offset_top = -3.0
+offset_right = 3.0
+offset_bottom = 3.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_reticle")
+
+[node name="Interact_Prompt" type="PanelContainer" parent="UI/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -175.0
+offset_top = -128.0
+offset_right = 175.0
+offset_bottom = -84.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_prompt")
+
+[node name="Prompt_Label" type="Label" parent="UI/HUD/Interact_Prompt"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "[ E ]  INTERACT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Controls_Hint" type="Label" parent="UI/HUD"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -40.0
+offset_right = 500.0
+offset_bottom = -16.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.58, 0.78, 0.92, 0.72)
+theme_override_font_sizes/font_size = 12
+text = "WASD Move   ·   Mouse Look   ·   E Interact   ·   Esc Cursor"
+
+[node name="CoinHUD" parent="UI/HUD" instance=ExtResource("7_coin_hud")]
+layout_mode = 1
+
+[node name="Completion_Overlay" parent="UI" instance=ExtResource("8_comp_overlay")]
+visible = false
+
+[node name="KeypadUI" parent="UI" instance=ExtResource("5_keypad_ui")]
+visible = false
+
+[node name="ClueUI" parent="UI" instance=ExtResource("6_clue_ui")]
+visible = false

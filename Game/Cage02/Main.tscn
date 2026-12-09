@@ -1,10 +1,13 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://Game/Cage02/Cage02.gd" id="1_cage02"]
 [ext_resource type="PackedScene" path="res://Scripts/Core/PlayerController.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://Game/Cage02/LightPanel.tscn" id="3_panel"]
 [ext_resource type="PackedScene" path="res://Game/Cage02/KeypadUI.tscn" id="4_keypad_ui"]
 [ext_resource type="PackedScene" path="res://Game/Cage02/ClueUI.tscn" id="5_clue_ui"]
+[ext_resource type="PackedScene" path="res://Scripts/Props/MissionPoster.tscn" id="6_poster"]
+[ext_resource type="PackedScene" path="res://UI/CoinHUD.tscn" id="7_coin_hud"]
+[ext_resource type="PackedScene" path="res://UI/CompletionRewardOverlay.tscn" id="8_comp_overlay"]
 
 [sub_resource type="Environment" id="Environment_cage02"]
 background_mode = 1
@@ -598,6 +601,22 @@ volume_db = -12.0
 [node name="Complete_Sound" type="AudioStreamPlayer" parent="."]
 volume_db = -6.0
 
+[node name="MissionPoster" parent="." instance=ExtResource("6_poster")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.96, 1.65, 1.35)
+poster_title = "CAGE 02 — MISSION OBJECTIVE"
+poster_body = "1. Your flashlight is stored in your bag. Press F to equip or toggle it.
+2. Explore the dark chamber.
+3. Locate and inspect wall panels A, B, C and D.
+4. Count the illuminated lights on each panel.
+5. Use your observations to determine the four-digit exit code.
+6. Enter the code using the exit keypad.
+7. Unlock the door and escape."
+poster_footer = "OBSERVE CAREFULLY. THINK BEFORE YOU ENTER THE CODE."
+accent_color = Color(0.58, 0.66, 0.76, 1)
+backing_color = Color(0.035, 0.04, 0.048, 1)
+frame_color = Color(0.12, 0.14, 0.17, 1)
+light_energy = 0.22
+
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="HUD" type="Control" parent="UI"]
@@ -636,12 +655,6 @@ text = "OBJECTIVE: EXPLORE CHAMBER  ·  UNLOCK SOUTH EXIT"
 [node name="InfoRow" type="HBoxContainer" parent="UI/HUD/HeaderPanel/HeaderVBox"]
 layout_mode = 2
 theme_override_constants/separation = 22
-
-[node name="Credits_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox/InfoRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.78, 0.42, 1)
-theme_override_font_sizes/font_size = 13
-text = "CREDITS: 100"
 
 [node name="Flashlight_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox/InfoRow"]
 layout_mode = 2
@@ -703,92 +716,11 @@ theme_override_colors/font_color = Color(0.6, 0.68, 0.76, 0.72)
 theme_override_font_sizes/font_size = 12
 text = "WASD Move   ·   Mouse Look   ·   F Flashlight   ·   E Interact   ·   Esc Cursor"
 
-[node name="Completion_Overlay" type="Control" parent="UI/HUD"]
+[node name="CoinHUD" parent="UI/HUD" instance=ExtResource("7_coin_hud")]
+layout_mode = 1
+
+[node name="Completion_Overlay" parent="UI" instance=ExtResource("8_comp_overlay")]
 visible = false
-modulate = Color(1, 1, 1, 0)
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 0
-
-[node name="TopBar" type="ColorRect" parent="UI/HUD/Completion_Overlay"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 84.0
-grow_horizontal = 2
-mouse_filter = 2
-color = Color(0.015, 0.02, 0.025, 0.96)
-
-[node name="BottomBar" type="ColorRect" parent="UI/HUD/Completion_Overlay"]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -84.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-color = Color(0.015, 0.02, 0.025, 0.96)
-
-[node name="FadeVeil" type="ColorRect" parent="UI/HUD/Completion_Overlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.015, 0.02, 0.03, 0.7)
-
-[node name="CenterBox" type="VBoxContainer" parent="UI/HUD/Completion_Overlay"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -280.0
-offset_top = -85.0
-offset_right = 280.0
-offset_bottom = 85.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="Complete_Title" type="Label" parent="UI/HUD/Completion_Overlay/CenterBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 32
-text = "CAGE 02 COMPLETED"
-horizontal_alignment = 1
-
-[node name="Complete_Sub" type="Label" parent="UI/HUD/Completion_Overlay/CenterBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.8, 0.92, 1)
-theme_override_font_sizes/font_size = 16
-text = "You have unlocked the blackout chamber."
-horizontal_alignment = 1
-
-[node name="ActionButtons" type="HBoxContainer" parent="UI/HUD/Completion_Overlay/CenterBox"]
-layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
-
-[node name="Replay_Button" type="Button" parent="UI/HUD/Completion_Overlay/CenterBox/ActionButtons"]
-custom_minimum_size = Vector2(150, 44)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.92, 0.98, 1)
-theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("StyleBoxFlat_replay_btn")
-theme_override_styles/hover = SubResource("StyleBoxFlat_replay_btn")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_replay_btn")
-text = "REPLAY CAGE 02"
 
 [node name="KeypadUI" parent="UI" instance=ExtResource("4_keypad_ui")]
 visible = false

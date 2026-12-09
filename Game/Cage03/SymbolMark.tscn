@@ -1,0 +1,69 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Game/Cage03/SymbolMark.gd" id="1_symbol_mark"]
+
+[sub_resource type="PrismMesh" id="PrismMesh_triangle"]
+left_to_right = 0.5
+size = Vector3(0.22, 0.2, 0.025)
+
+[sub_resource type="BoxMesh" id="BoxMesh_diamond"]
+size = Vector3(0.15, 0.15, 0.025)
+
+[sub_resource type="BoxMesh" id="BoxMesh_square"]
+size = Vector3(0.18, 0.18, 0.025)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_circle"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.025
+radial_segments = 18
+
+[node name="SymbolMark" type="Node3D"]
+script = ExtResource("1_symbol_mark")
+
+[node name="PrefixLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0, 0)
+pixel_size = 0.0028
+shaded = false
+modulate = Color(0.55, 0.9, 1, 1)
+text = "1:"
+font_size = 44
+outline_size = 5
+
+[node name="SymbolAnchor" type="Node3D" parent="."]
+
+[node name="TriangleMesh" type="MeshInstance3D" parent="SymbolAnchor"]
+cast_shadow = 0
+mesh = SubResource("PrismMesh_triangle")
+
+[node name="DiamondMesh" type="MeshInstance3D" parent="SymbolAnchor"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0, 0, 0)
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_diamond")
+
+[node name="SquareMesh" type="MeshInstance3D" parent="SymbolAnchor"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_square")
+
+[node name="CircleMesh" type="MeshInstance3D" parent="SymbolAnchor"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+visible = false
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_circle")
+
+[node name="SuffixLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0, 0)
+pixel_size = 0.0032
+shaded = false
+modulate = Color(0.62, 0.94, 1, 1)
+text = "4"
+font_size = 52
+outline_size = 6
+
+[node name="MarkGlow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.24)
+light_color = Color(0.36, 0.85, 1, 1)
+light_energy = 0.0
+omni_range = 1.4

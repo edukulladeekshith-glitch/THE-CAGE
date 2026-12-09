@@ -114,14 +114,14 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.94, 0.98, 1)
 theme_override_font_sizes/font_size = 20
-text = "ENCRYPTED FLOOR CLUE"
+text = "OPTIONAL CLUE"
 horizontal_alignment = 1
 
 [node name="BodyLabel" type="Label" parent="Backdrop/Card/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.84, 0.92, 1)
 theme_override_font_sizes/font_size = 15
-text = "Decrypt this floor clue?"
+text = "Purchase this clue for 50% of your current coins?"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -133,21 +133,21 @@ theme_override_constants/separation = 4
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.82, 0.88, 1)
 theme_override_font_sizes/font_size = 14
-text = "Current Balance: 100 Credits"
+text = "Current balance: 100 COINS"
 horizontal_alignment = 1
 
 [node name="ClueCostLabel" type="Label" parent="Backdrop/Card/Margin/VBox/BalanceBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.72, 0.36, 1)
 theme_override_font_sizes/font_size = 14
-text = "Clue Price (50%): 50 Credits"
+text = "Clue price: 50 COINS"
 horizontal_alignment = 1
 
 [node name="RemainingCreditsLabel" type="Label" parent="Backdrop/Card/Margin/VBox/BalanceBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.5, 0.85, 0.72, 1)
 theme_override_font_sizes/font_size = 14
-text = "Remaining After Purchase: 50 Credits"
+text = "Balance after purchase: 50 COINS"
 horizontal_alignment = 1
 
 [node name="Buttons" type="HBoxContainer" parent="Backdrop/Card/Margin/VBox"]
@@ -162,7 +162,7 @@ theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_decline")
 theme_override_styles/hover = SubResource("StyleBoxFlat_decline")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_decline")
-text = "DECLINE"
+text = "CANCEL"
 
 [node name="AcceptButton" type="Button" parent="Backdrop/Card/Margin/VBox/Buttons"]
 custom_minimum_size = Vector2(180, 42)
@@ -172,7 +172,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_accept")
 theme_override_styles/hover = SubResource("StyleBoxFlat_accept")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_accept")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_disabled")
-text = "USE CLUE (-50)"
+text = "PURCHASE"
 
 [node name="CloseButton" type="Button" parent="Backdrop/Card/Margin/VBox/Buttons"]
 visible = false

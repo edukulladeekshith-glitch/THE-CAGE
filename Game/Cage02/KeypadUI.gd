@@ -8,9 +8,12 @@ const ProceduralAudio = preload("res://Scripts/ProceduralAudio.gd")
 
 @export var target_code: String = "2398"
 @export var max_digits: int = 4
+@export var terminal_title: String = "EXIT LOCK KEYPAD"
 
 var entered_digits: String = ""
 var _unlocked: bool = false
+
+@onready var title_label: Label = $Backdrop/Card/Margin/VBox/TitleLabel
 
 @onready var display_label: Label = $Backdrop/Card/Margin/VBox/DisplayPanel/DisplayLabel
 @onready var feedback_label: Label = $Backdrop/Card/Margin/VBox/FeedbackLabel
@@ -42,6 +45,8 @@ func _ready() -> void:
 func open_keypad() -> void:
 	if _unlocked:
 		return
+	if title_label:
+		title_label.text = terminal_title
 	entered_digits = ""
 	_set_feedback("ENTER 4-DIGIT ACCESS CODE", Color(0.65, 0.72, 0.8))
 	_refresh_display()

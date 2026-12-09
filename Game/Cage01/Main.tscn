@@ -1,7 +1,9 @@
-[gd_scene load_steps=68 format=3 uid="uid://c17hn48qcg22k"]
+[gd_scene load_steps=66 format=3 uid="uid://c17hn48qcg22k"]
 
 [ext_resource type="Script" uid="uid://d3ji5jdys85mj" path="res://Game/Cage01/Cage01.gd" id="1_cage01"]
-[ext_resource type="PackedScene" path="res://UI/ConfirmDialog.tscn" id="2_confirm_dialog"]
+[ext_resource type="PackedScene" path="res://Scripts/Props/MissionPoster.tscn" id="2_poster"]
+[ext_resource type="PackedScene" path="res://UI/CoinHUD.tscn" id="3_coin_hud"]
+[ext_resource type="PackedScene" path="res://UI/CompletionRewardOverlay.tscn" id="4_comp_overlay"]
 
 [sub_resource type="Environment" id="Environment_cage01"]
 background_mode = 1
@@ -1135,6 +1137,17 @@ volume_db = -14.0
 [node name="Complete_Sound" type="AudioStreamPlayer" parent="."]
 volume_db = -6.0
 
+[node name="MissionPoster" parent="." instance=ExtResource("2_poster")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.15, 1.62, -2.43)
+poster_title = "CAGE 01 — MISSION OBJECTIVE"
+poster_body = "1. Locate the control console.
+2. Approach the console.
+3. Interact using E.
+4. Activate the exit mechanism.
+5. Reach the exit and escape."
+poster_footer = "COMPLETE YOUR OBJECTIVE TO ESCAPE."
+accent_color = Color(0.203922, 0.596078, 0.858824, 1)
+
 [node name="UI" type="CanvasLayer" parent="." unique_id=639616862]
 
 [node name="HUD" type="Control" parent="UI" unique_id=2003669525]
@@ -1224,102 +1237,8 @@ theme_override_colors/font_color = Color(0.65, 0.74, 0.84, 0.68)
 theme_override_font_sizes/font_size = 12
 text = "WASD Move   ·   Mouse Look   ·   E Interact   ·   Esc Cursor"
 
-[node name="Completion_Overlay" type="Control" parent="UI/HUD"]
-visible = false
-modulate = Color(1, 1, 1, 0)
+[node name="CoinHUD" parent="UI/HUD" instance=ExtResource("3_coin_hud")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 0
 
-[node name="TopBar" type="ColorRect" parent="UI/HUD/Completion_Overlay"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 84.0
-grow_horizontal = 2
-mouse_filter = 2
-color = Color(0.02, 0.03, 0.05, 0.96)
-
-[node name="BottomBar" type="ColorRect" parent="UI/HUD/Completion_Overlay"]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -84.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-color = Color(0.02, 0.03, 0.05, 0.96)
-
-[node name="FadeVeil" type="ColorRect" parent="UI/HUD/Completion_Overlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.02, 0.04, 0.07, 0.68)
-
-[node name="CenterBox" type="VBoxContainer" parent="UI/HUD/Completion_Overlay"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -280.0
-offset_top = -90.0
-offset_right = 280.0
-offset_bottom = 90.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="Complete_Title" type="Label" parent="UI/HUD/Completion_Overlay/CenterBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.97, 1, 1)
-theme_override_font_sizes/font_size = 32
-text = "CAGE 01 COMPLETED"
-horizontal_alignment = 1
-
-[node name="Complete_Sub" type="Label" parent="UI/HUD/Completion_Overlay/CenterBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.82, 0.98, 1)
-theme_override_font_sizes/font_size = 16
-text = "You have successfully escaped Cage 01."
-horizontal_alignment = 1
-
-[node name="ActionButtons" type="HBoxContainer" parent="UI/HUD/Completion_Overlay/CenterBox"]
-layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
-
-[node name="Replay_Button" type="Button" parent="UI/HUD/Completion_Overlay/CenterBox/ActionButtons"]
-custom_minimum_size = Vector2(140, 44)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.9, 0.96, 1)
-theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_replay")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_replay")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_replay")
-text = "REPLAY"
-
-[node name="Continue_Button" type="Button" parent="UI/HUD/Completion_Overlay/CenterBox/ActionButtons"]
-custom_minimum_size = Vector2(220, 44)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.99, 1, 1)
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_continue")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_continue_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_continue_hover")
-text = "CONTINUE TO CAGE 02"
-
-[node name="Confirm_Dialog" parent="UI" instance=ExtResource("2_confirm_dialog")]
+[node name="Completion_Overlay" parent="UI" instance=ExtResource("4_comp_overlay")]
 visible = false

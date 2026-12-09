@@ -49,15 +49,13 @@ var _keypad_led_mat: StandardMaterial3D
 @onready var panel_d: Node3D = $Panels/Panel_D
 
 @onready var status_label: Label = $UI/HUD/HeaderPanel/HeaderVBox/Status_Label
-@onready var credits_label: Label = $UI/HUD/HeaderPanel/HeaderVBox/InfoRow/Credits_Label
 @onready var flashlight_label: Label = $UI/HUD/HeaderPanel/HeaderVBox/InfoRow/Flashlight_Label
 @onready var interact_prompt: Control = $UI/HUD/Interact_Prompt
 @onready var prompt_label: Label = $UI/HUD/Interact_Prompt/Prompt_Label
 @onready var reticle: Control = $UI/HUD/Reticle
 @onready var keypad_ui: Control = $UI/KeypadUI
 @onready var clue_ui: Control = $UI/ClueUI
-@onready var completion_overlay: Control = $UI/HUD/Completion_Overlay
-@onready var replay_button: Button = $UI/HUD/Completion_Overlay/CenterBox/ActionButtons/Replay_Button
+@onready var completion_overlay: Control = $UI/Completion_Overlay
 
 
 func _ready() -> void:
@@ -71,14 +69,12 @@ func _ready() -> void:
 	cage_completed = false
 	interact_prompt.visible = false
 	completion_overlay.visible = false
-	completion_overlay.modulate.a = 0.0
 
 	player.position = Vector3(0.0, 0.0, 1.8)
 	player.rotation = Vector3.ZERO
 	player.set_input_locked(false)
 	player.set_flashlight_active(false, true)
 
-	_update_credits_display(GameState.credits)
 	_update_flashlight_display(false)
 	status_label.text = "OBJECTIVE: EXPLORE CHAMBER  ·  UNLOCK SOUTH EXIT"
 
@@ -89,13 +85,10 @@ func _ready() -> void:
 	exit_zone.body_entered.connect(_on_exit_zone_entered)
 
 	player.flashlight_toggled.connect(_on_player_flashlight_toggled)
-	GameState.credits_changed.connect(_update_credits_display)
 
 	keypad_ui.code_accepted.connect(_on_keypad_code_accepted)
 	keypad_ui.closed.connect(_on_modal_closed)
-	clue_ui.clue_purchased.connect(_on_clue_purchased)
 	clue_ui.closed.connect(_on_modal_closed)
-	replay_button.pressed.connect(_on_replay_pressed)
 
 	call_deferred("_place_random_floor_clue")
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -302,17 +295,8 @@ func _on_keypad_code_accepted() -> void:
 	door_sound.play()
 
 
-func _on_clue_purchased() -> void:
-	_update_credits_display(GameState.credits)
-
-
 func _on_player_flashlight_toggled(is_active: bool) -> void:
 	_update_flashlight_display(is_active)
-
-
-func _update_credits_display(balance: int) -> void:
-	if credits_label:
-		credits_label.text = "CREDITS: %d" % balance
 
 
 func _update_flashlight_display(is_active: bool) -> void:
@@ -343,7 +327,6 @@ func _on_clue_body_exited(body: Node3D) -> void:
 func _on_exit_zone_entered(body: Node3D) -> void:
 	if body == player and is_door_unlocked and not cage_completed:
 		cage_completed = true
-		GameState.cage02_completed = true
 		player.set_input_locked(true)
 		interact_prompt.visible = false
 		$UI/HUD/HeaderPanel.visible = false
@@ -351,21 +334,9 @@ func _on_exit_zone_entered(body: Node3D) -> void:
 		reticle.visible = false
 		complete_sound.play()
 
-		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-		completion_overlay.visible = true
-		completion_overlay.modulate.a = 0.0
 		var cine := create_tween()
-		cine.set_parallel(true)
 		cine.set_ease(Tween.EASE_OUT)
 		cine.set_trans(Tween.TRANS_CUBIC)
-		cine.tween_property(completion_overlay, "modulate:a", 1.0, 0.8)
 		cine.tween_property(ambient_audio, "volume_db", -24.0, 0.9)
-		replay_button.grab_focus()
 
-
-func _on_replay_pressed() -> void:
-	if GameState.is_transitioning:
-		return
-	replay_button.disabled = true
-	GameState.prepare_cage02_entry()
-	GameState.transition_to_scene(GameState.CAGE02_SCENE)
+		completion_overlay.show_completion(2, GameState.CAGE02_SCENE, GameState.CAGE03_SCENE)

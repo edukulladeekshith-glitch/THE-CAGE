@@ -1,16 +1,32 @@
 extends Node
 
 signal credits_changed(new_balance: int)
+signal reward_claimed(cage_number: int, amount: int, new_balance: int)
 signal cage_completed(cage_number: int)
 
 const STARTING_CREDITS: int = 100
 const CAGE01_SCENE: String = "res://Game/Cage01/Main.tscn"
 const CAGE02_SCENE: String = "res://Game/Cage02/Main.tscn"
+const CAGE03_SCENE: String = "res://Game/Cage03/Main.tscn"
+
+# Configurable completion rewards (in COINS)
+const CAGE_REWARDS: Dictionary = {
+	1: 50,
+	2: 100,
+	3: 150,
+}
 
 var credits: int = STARTING_CREDITS
 var cage01_completed: bool = false
 var cage02_completed: bool = false
+var cage03_completed: bool = false
+var rewards_claimed: Dictionary = {
+	1: false,
+	2: false,
+	3: false,
+}
 var cage02_clue_purchased: bool = false
+var cage03_clue_purchased: bool = false
 var has_flashlight: bool = true
 var is_transitioning: bool = false
 
@@ -43,29 +59,93 @@ func _ensure_key_action(action_name: String, keys: Array[Key]) -> void:
 			InputMap.action_add_event(action_name, key_event)
 
 
+func get_coins() -> int:
+	return credits
+
+
+func get_cage_reward(cage_num: int) -> int:
+	return int(CAGE_REWARDS.get(cage_num, 0))
+
+
+func is_reward_claimed(cage_num: int) -> bool:
+	return bool(rewards_claimed.get(cage_num, false))
+
+
+func mark_cage_completed(cage_num: int) -> void:
+	if cage_num == 1:
+		cage01_completed = true
+	elif cage_num == 2:
+		cage02_completed = true
+	elif cage_num == 3:
+		cage03_completed = true
+	cage_completed.emit(cage_num)
+
+
+func claim_cage_reward(cage_num: int) -> int:
+	if is_reward_claimed(cage_num):
+		return 0
+	var amount := get_cage_reward(cage_num)
+	if amount <= 0:
+		return 0
+	rewards_claimed[cage_num] = true
+	credits += amount
+	credits_changed.emit(credits)
+	reward_claimed.emit(cage_num, amount, credits)
+	return amount
+
+
 func get_clue_cost() -> int:
 	if credits <= 0:
 		return 0
 	return int(floor(float(credits) * 0.5))
 
 
-func can_purchase_cage02_clue() -> bool:
-	return (not cage02_clue_purchased) and credits > 0
+func is_clue_purchased(cage_num: int) -> bool:
+	if cage_num == 2:
+		return cage02_clue_purchased
+	if cage_num == 3:
+		return cage03_clue_purchased
+	return false
 
 
-func purchase_cage02_clue() -> bool:
-	if not can_purchase_cage02_clue():
+func can_purchase_clue(cage_num: int) -> bool:
+	if is_clue_purchased(cage_num):
+		return false
+	if credits <= 0:
+		return false
+	return get_clue_cost() > 0
+
+
+func purchase_clue(cage_num: int) -> bool:
+	if not can_purchase_clue(cage_num):
 		return false
 	var cost := get_clue_cost()
 	credits = maxi(0, credits - cost)
-	cage02_clue_purchased = true
+	if cage_num == 2:
+		cage02_clue_purchased = true
+	elif cage_num == 3:
+		cage03_clue_purchased = true
 	credits_changed.emit(credits)
 	return true
 
 
+func can_purchase_cage02_clue() -> bool:
+	return can_purchase_clue(2)
+
+
+func purchase_cage02_clue() -> bool:
+	return purchase_clue(2)
+
+
+func prepare_cage_entry(cage_num: int) -> void:
+	if cage_num == 2:
+		cage02_clue_purchased = false
+	elif cage_num == 3:
+		cage03_clue_purchased = false
+
+
 func prepare_cage02_entry() -> void:
-	cage02_completed = false
-	cage02_clue_purchased = false
+	prepare_cage_entry(2)
 
 
 func transition_to_scene(scene_path: String) -> void:
