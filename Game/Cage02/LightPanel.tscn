@@ -1,0 +1,86 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Game/Cage02/LightPanel.gd" id="1_light_panel"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_frame"]
+albedo_color = Color(0.11, 0.13, 0.16, 1)
+metallic = 0.75
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_backing"]
+albedo_color = Color(0.04, 0.045, 0.055, 1)
+metallic = 0.35
+roughness = 0.75
+
+[sub_resource type="BoxMesh" id="BoxMesh_frame"]
+size = Vector3(0.96, 1.24, 0.07)
+
+[sub_resource type="BoxMesh" id="BoxMesh_backing"]
+size = Vector3(0.84, 0.88, 0.025)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bulb"]
+size = Vector3(0.16, 0.16, 0.03)
+
+[node name="LightPanel" type="Node3D"]
+script = ExtResource("1_light_panel")
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+material_override = SubResource("StandardMaterial3D_frame")
+mesh = SubResource("BoxMesh_frame")
+
+[node name="Backing" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.09, 0.03)
+material_override = SubResource("StandardMaterial3D_backing")
+mesh = SubResource("BoxMesh_backing")
+
+[node name="PanelLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0.045)
+pixel_size = 0.004
+modulate = Color(0.78, 0.82, 0.88, 1)
+text = "A"
+font_size = 56
+outline_size = 6
+
+[node name="LightsGrid" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.09, 0.045)
+
+[node name="Cell_1" type="MeshInstance3D" parent="LightsGrid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.25, 0)
+mesh = SubResource("BoxMesh_bulb")
+
+[node name="Cell_2" type="MeshInstance3D" parent="LightsGrid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("BoxMesh_bulb")
+
+[node name="Cell_3" type="MeshInstance3D" parent="LightsGrid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.25, 0)
+mesh = SubResource("BoxMesh_bulb")
+
+[node name="Cell_4" type="MeshInstance3D" parent="LightsGrid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0, 0)
+mesh = SubResource("BoxMesh_bulb")
+
+[node name="Cell_5" type="MeshInstance3D" parent="LightsGrid"]
+mesh = SubResource("BoxMesh_bulb")
+
+[node name="Cell_6" type="MeshInstance3D" parent="LightsGrid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0, 0)
+mesh = SubResource("BoxMesh_bulb")
+
+[node name="Cell_7" type="MeshInstance3D" parent="LightsGrid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, -0.25, 0)
+mesh = SubResource("BoxMesh_bulb")
+
+[node name="Cell_8" type="MeshInstance3D" parent="LightsGrid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+mesh = SubResource("BoxMesh_bulb")
+
+[node name="Cell_9" type="MeshInstance3D" parent="LightsGrid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, -0.25, 0)
+mesh = SubResource("BoxMesh_bulb")
+
+[node name="PanelGlow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0.28)
+light_color = Color(0.95, 0.82, 0.55, 1)
+light_energy = 0.18
+omni_range = 1.65

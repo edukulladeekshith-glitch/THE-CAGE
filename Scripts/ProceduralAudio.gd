@@ -137,3 +137,99 @@ static func _samples_to_wav(samples: PackedFloat32Array, loop_mode: AudioStreamW
 		wav.loop_begin = 0
 		wav.loop_end = samples.size()
 	return wav
+
+
+static func create_dark_ambient_hum() -> AudioStreamWAV:
+	var duration := 4.0
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+
+	var air_lp := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7311
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		# Loop-exact low sub-bass harmonics + eerie slow beat
+		var sub1 := sin(TAU * 38.0 * t) * 0.36
+		var sub2 := sin(TAU * 76.0 * t) * 0.16
+		var beat := 0.72 + 0.28 * sin(TAU * 0.25 * t)
+		var noise := rng.randf_range(-1.0, 1.0)
+		air_lp = lerpf(air_lp, noise, 0.025)
+		var val := clampf((sub1 + sub2) * beat * 0.42 + air_lp * 0.22, -0.95, 0.95)
+		samples[i] = val
+
+	var fade_len := 512
+	for i in range(fade_len):
+		var w := float(i) / float(fade_len)
+		var tail_idx := sample_count - fade_len + i
+		samples[i] = lerpf(samples[tail_idx], samples[i], w)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_FORWARD)
+
+
+static func create_flashlight_click() -> AudioStreamWAV:
+	var duration := 0.075
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5103
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var snap := sin(TAU * 1350.0 * t) * exp(-t * 95.0) * 0.55
+		var body := sin(TAU * 280.0 * t) * exp(-t * 60.0) * 0.35
+		var click_noise := rng.randf_range(-1.0, 1.0) * exp(-t * 140.0) * 0.35
+		samples[i] = clampf(snap + body + click_noise, -0.95, 0.95)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_keypad_beep(high: bool = true) -> AudioStreamWAV:
+	var duration := 0.09
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var freq := 1046.5 if high else 783.99
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var env := clampf(t / 0.005, 0.0, 1.0) * exp(-t * 28.0)
+		samples[i] = clampf(sin(TAU * freq * t) * env * 0.5, -0.95, 0.95)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_keypad_error() -> AudioStreamWAV:
+	var duration := 0.38
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var pulse1 := 1.0 if t < 0.14 else 0.0
+		var pulse2 := 1.0 if (t >= 0.19 and t < 0.35) else 0.0
+		var tone := (sin(TAU * 145.0 * t) * 0.55 + sin(TAU * 218.0 * t) * 0.3)
+		samples[i] = clampf(tone * (pulse1 + pulse2) * 0.65, -0.95, 0.95)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_clue_chime() -> AudioStreamWAV:
+	var duration := 0.5
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var n1 := sin(TAU * 523.25 * t) * exp(-t * 8.0) * 0.4
+		var t2 := maxf(0.0, t - 0.08)
+		var g2 := 1.0 if t >= 0.08 else 0.0
+		var n2 := sin(TAU * 783.99 * t2) * exp(-t2 * 6.0) * 0.42 * g2
+		samples[i] = clampf(n1 + n2, -0.95, 0.95)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)

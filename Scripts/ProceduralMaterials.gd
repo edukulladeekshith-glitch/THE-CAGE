@@ -193,3 +193,38 @@ void fragment() {
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	return mat
+
+
+static var _normal_tex_cache: Dictionary = {}
+
+
+static func create_dark_surface(
+	albedo: Color,
+	metallic: float = 0.28,
+	roughness: float = 0.72,
+	uv_scale: Vector3 = Vector3(1.8, 1.8, 1.8),
+	bump_strength: float = 0.2,
+	noise_seed: int = 4409
+) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = albedo
+	mat.metallic = metallic
+	mat.roughness = roughness
+	mat.uv1_scale = uv_scale
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+
+	var cache_key := "%d_%.2f" % [noise_seed, bump_strength]
+	if not _normal_tex_cache.has(cache_key):
+		var noise := FastNoiseLite.new()
+		noise.seed = noise_seed
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.frequency = 0.12
+		noise.fractal_octaves = 2
+		var img := noise.get_seamless_image(128, 128)
+		_normal_tex_cache[cache_key] = _height_to_normal_texture(img, bump_strength)
+
+	mat.normal_enabled = true
+	mat.normal_scale = 0.08
+	mat.normal_texture = _normal_tex_cache[cache_key]
+	return mat

@@ -1,0 +1,283 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Game/Cage02/KeypadUI.gd" id="1_keypad_ui"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.055, 0.062, 0.075, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.38, 0.46, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.7)
+shadow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_display"]
+bg_color = Color(0.025, 0.03, 0.038, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.3, 0.36, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key"]
+bg_color = Color(0.11, 0.13, 0.16, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.34, 0.42, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key_hover"]
+bg_color = Color(0.18, 0.22, 0.27, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.56, 0.68, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enter"]
+bg_color = Color(0.12, 0.32, 0.46, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.72, 0.95, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="KeypadUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_keypad_ui")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.012, 0.018, 0.78)
+
+[node name="Card" type="PanelContainer" parent="Backdrop"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -185.0
+offset_top = -245.0
+offset_right = 185.0
+offset_bottom = 245.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Margin" type="MarginContainer" parent="Backdrop/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="Backdrop/Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Backdrop/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 17
+text = "EXIT LOCK KEYPAD"
+horizontal_alignment = 1
+
+[node name="DisplayPanel" type="PanelContainer" parent="Backdrop/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_display")
+
+[node name="DisplayLabel" type="Label" parent="Backdrop/Card/Margin/VBox/DisplayPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "_  _  _  _"
+horizontal_alignment = 1
+
+[node name="FeedbackLabel" type="Label" parent="Backdrop/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+text = "ENTER 4-DIGIT ACCESS CODE"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="KeysGrid" type="GridContainer" parent="Backdrop/Card/Margin/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="Key_1" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "1"
+
+[node name="Key_2" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "2"
+
+[node name="Key_3" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "3"
+
+[node name="Key_4" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "4"
+
+[node name="Key_5" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "5"
+
+[node name="Key_6" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "6"
+
+[node name="Key_7" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "7"
+
+[node name="Key_8" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "8"
+
+[node name="Key_9" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "9"
+
+[node name="SpacerL" type="Control" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+
+[node name="Key_0" type="Button" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "0"
+
+[node name="SpacerR" type="Control" parent="Backdrop/Card/Margin/VBox/KeysGrid"]
+custom_minimum_size = Vector2(78, 48)
+layout_mode = 2
+
+[node name="ActionRow" type="HBoxContainer" parent="Backdrop/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ClearButton" type="Button" parent="Backdrop/Card/Margin/VBox/ActionRow"]
+custom_minimum_size = Vector2(120, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "CLEAR"
+
+[node name="EnterButton" type="Button" parent="Backdrop/Card/Margin/VBox/ActionRow"]
+custom_minimum_size = Vector2(120, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_enter")
+theme_override_styles/hover = SubResource("StyleBoxFlat_enter")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_enter")
+text = "ENTER"
+
+[node name="CloseButton" type="Button" parent="Backdrop/Card/Margin/VBox"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_key")
+theme_override_styles/hover = SubResource("StyleBoxFlat_key_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_key_hover")
+text = "CLOSE [ESC]"
+
+[node name="BeepPlayer" type="AudioStreamPlayer" parent="."]
+volume_db = -6.0
+
+[node name="ErrorPlayer" type="AudioStreamPlayer" parent="."]
+volume_db = -5.0

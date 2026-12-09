@@ -52,6 +52,9 @@ var _door_strip_mat: StandardMaterial3D
 @onready var status_label: Label = $UI/HUD/HeaderPanel/HeaderVBox/Status_Label
 @onready var reticle: Control = $UI/HUD/Reticle
 @onready var completion_overlay: Control = $UI/HUD/Completion_Overlay
+@onready var continue_button: Button = $UI/HUD/Completion_Overlay/CenterBox/ActionButtons/Continue_Button
+@onready var replay_button: Button = $UI/HUD/Completion_Overlay/CenterBox/ActionButtons/Replay_Button
+@onready var confirm_dialog: Control = $UI/Confirm_Dialog
 
 
 func _ready() -> void:
@@ -88,6 +91,12 @@ func _ready() -> void:
 	console.body_exited.connect(_on_player_left_console)
 	door_anim.animation_finished.connect(_on_door_animation_finished)
 	exit_zone.body_entered.connect(_on_exit_zone_entered)
+	continue_button.pressed.connect(_on_continue_pressed)
+	replay_button.pressed.connect(_on_replay_pressed)
+	confirm_dialog.confirmed.connect(_on_confirm_next_cage)
+	confirm_dialog.cancelled.connect(_on_confirm_cancelled)
+	confirm_dialog.visible = false
+	GameState.is_transitioning = false
 
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	print("Cage 01: The Intro Chamber - Ready!")
@@ -187,15 +196,15 @@ func _ensure_key_action(action_name: String, keys: Array[Key]) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if cage_completed:
+		return
+
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 				Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 			else:
 				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-			return
-		if cage_completed and event.keycode == KEY_R:
-			get_tree().reload_current_scene()
 			return
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -349,13 +358,17 @@ func _on_door_animation_finished(anim_name: StringName) -> void:
 func _on_exit_zone_entered(body: Node3D) -> void:
 	if body == player and is_door_open and not cage_completed:
 		cage_completed = true
+		GameState.cage01_completed = true
 		interact_prompt.visible = false
 		$UI/HUD/HeaderPanel.visible = false
 		$UI/HUD/Controls_Hint.visible = false
 		reticle.visible = false
-		status_label.text = "CHAMBER 01 CLEARED"
+		status_label.text = "CAGE 01 COMPLETED"
 		complete_sound.play()
 
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		continue_button.disabled = false
+		replay_button.disabled = false
 		completion_overlay.visible = true
 		completion_overlay.modulate.a = 0.0
 		var cine_tween := create_tween()
@@ -365,5 +378,42 @@ func _on_exit_zone_entered(body: Node3D) -> void:
 		cine_tween.tween_property(completion_overlay, "modulate:a", 1.0, 0.85)
 		cine_tween.tween_property(camera, "fov", 66.0, 1.1)
 		cine_tween.tween_property(ambient_audio, "volume_db", -24.0, 1.0)
+		continue_button.grab_focus()
 
 		print("Cage 01: Complete!")
+
+
+func _on_continue_pressed() -> void:
+	if not cage_completed or GameState.is_transitioning or confirm_dialog.visible:
+		return
+	confirm_dialog.open_dialog(
+		"PROCEED TO NEXT CAGE?",
+		"Are you ready to enter Cage 02?",
+		"NEXT",
+		"CANCEL"
+	)
+
+
+func _on_confirm_next_cage() -> void:
+	if GameState.is_transitioning:
+		return
+	continue_button.disabled = true
+	replay_button.disabled = true
+	GameState.prepare_cage02_entry()
+	GameState.transition_to_scene(GameState.CAGE02_SCENE)
+
+
+func _on_confirm_cancelled() -> void:
+	completion_overlay.visible = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	continue_button.disabled = false
+	replay_button.disabled = false
+	continue_button.grab_focus()
+
+
+func _on_replay_pressed() -> void:
+	if GameState.is_transitioning or confirm_dialog.visible:
+		return
+	continue_button.disabled = true
+	replay_button.disabled = true
+	GameState.transition_to_scene(GameState.CAGE01_SCENE)
