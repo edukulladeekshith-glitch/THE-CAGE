@@ -1,0 +1,96 @@
+# Godot Project .gitignore
+# Auto-generated - do not edit manually unless you know what you're doing
+
+# Build outputs
+build/
+dist/
+export/
+export_*.html
+export_*.json
+export_*
+
+# IDE specific
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS specific
+.DS_Store
+*.DS_Store
+Thumbs.db
+desktop.ini
+
+# Godot 4 cache & local editor state
+.godot/
+.import/
+.user#
+*~
+*.tmp
+*.bak
+*.log
+
+# Recordings & screenshots (keep repo lightweight)
+screenshots/
+recordings/
+*.mp4
+*.mkv
+*.avi
+*.mov
+
+# Python & dependency caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+node_modules/
+.cache/
+
+# Secrets & credentials (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials/
+secrets/
+
+# Local backup logs & storage reports
+.backup/
+
+# Large artifact bins
+# These are generated when exporting/gdNative
+# exported or use the export preset
+
+# Save scene (.tscn) binaries
+# These are fine to track, but large
+
+# Animation caches
+animations/*.mdata
+
+# Physics data
+physics/
+
+# Tileset data
+tilesets/
+
+# Translation files
+locales/
+
+# Audio ogg/mp3 rips (keep source wav instead)
+# *.ogg
+# *.mp3
+
+# Render target textures
+render_targets/
+
+# Shader cache
+_shader_cache/
+
+# Git binary metadata
+.git/
