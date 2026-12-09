@@ -52,12 +52,14 @@ func configure(kind: int, prefix: String, suffix: String) -> void:
 	if prefix_label:
 		prefix_label.visible = not prefix_text.is_empty()
 		prefix_label.text = prefix_text
-		prefix_label.modulate = glow_color.lightened(0.25)
+		prefix_label.modulate = glow_color
+		prefix_label.outline_size = 0 if not is_hidden_blackout_marking else 8
 
 	if suffix_label:
 		suffix_label.visible = not suffix_text.is_empty()
 		suffix_label.text = suffix_text
-		suffix_label.modulate = glow_color.lightened(0.3)
+		suffix_label.modulate = glow_color.lightened(0.15)
+		suffix_label.outline_size = 8
 
 
 func set_mark_visible(active: bool) -> void:
