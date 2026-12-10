@@ -1,0 +1,224 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://Game/Cage04/ElectricalRoom.gd" id="1_elec_gd"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(8.4, 0.2, 8.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(8.0, 0.2, 8.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_fb"]
+size = Vector3(8.4, 3.2, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_fb"]
+size = Vector3(8.0, 3.2, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_lr"]
+size = Vector3(0.2, 3.2, 8.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_lr"]
+size = Vector3(0.2, 3.2, 8.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_panel"]
+size = Vector3(1.1, 1.5, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_panel"]
+size = Vector3(1.0, 1.4, 0.35)
+
+[sub_resource type="BoxMesh" id="BoxMesh_screen"]
+size = Vector3(0.75, 0.55, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cab_back"]
+size = Vector3(1.0, 1.5, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cab_side"]
+size = Vector3(0.08, 1.5, 0.55)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cab_tb"]
+size = Vector3(1.0, 0.08, 0.55)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cab_door"]
+size = Vector3(0.92, 1.42, 0.06)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hammer"]
+size = Vector3(0.55, 0.65, 0.55)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_handle"]
+top_radius = 0.025
+bottom_radius = 0.028
+height = 0.42
+
+[sub_resource type="BoxMesh" id="BoxMesh_head"]
+size = Vector3(0.22, 0.08, 0.09)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pipe"]
+size = Vector3(0.14, 3.0, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_crack"]
+size = Vector3(1.6, 0.08, 0.04)
+
+[node name="ElectricalRoom" type="Node3D"]
+script = ExtResource("1_elec_gd")
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 2.3)
+
+[node name="Structure" type="StaticBody3D" parent="."]
+
+[node name="FloorCol" type="CollisionShape3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="FloorMesh" type="MeshInstance3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("BoxMesh_floor")
+
+[node name="CeilingMesh" type="MeshInstance3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
+mesh = SubResource("BoxMesh_floor")
+
+[node name="WallNorthCol" type="CollisionShape3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -4.1)
+shape = SubResource("BoxShape3D_wall_fb")
+
+[node name="WallNorthMesh" type="MeshInstance3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -4.1)
+mesh = SubResource("BoxMesh_wall_fb")
+
+[node name="WallSouthCol" type="CollisionShape3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 4.1)
+shape = SubResource("BoxShape3D_wall_fb")
+
+[node name="WallSouthMesh" type="MeshInstance3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 4.1)
+mesh = SubResource("BoxMesh_wall_fb")
+
+[node name="WallWestCol" type="CollisionShape3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 1.6, 0)
+shape = SubResource("BoxShape3D_wall_lr")
+
+[node name="WallWestMesh" type="MeshInstance3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 1.6, 0)
+mesh = SubResource("BoxMesh_wall_lr")
+
+[node name="WallEastCol" type="CollisionShape3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 1.6, 0)
+shape = SubResource("BoxShape3D_wall_lr")
+
+[node name="WallEastMesh" type="MeshInstance3D" parent="Structure"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 1.6, 0)
+mesh = SubResource("BoxMesh_wall_lr")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="ConduitPipe1" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.85, 1.5, -3.5)
+mesh = SubResource("BoxMesh_pipe")
+
+[node name="ConduitPipe2" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.85, 1.5, -3.5)
+mesh = SubResource("BoxMesh_pipe")
+
+[node name="WallCrack1" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(0.92, -0.38, 0, 0.38, 0.92, 0, 0, 0, 1, -2.4, 2.0, -3.98)
+mesh = SubResource("BoxMesh_crack")
+
+[node name="WallCrack2" type="MeshInstance3D" parent="Props"]
+transform = Transform3D(0.88, 0.47, 0, -0.47, 0.88, 0, 0, 0, 1, 2.5, 1.4, -3.98)
+mesh = SubResource("BoxMesh_crack")
+
+[node name="ControlPanel" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.25, -3.8)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ControlPanel"]
+shape = SubResource("BoxShape3D_panel")
+
+[node name="PanelBox" type="MeshInstance3D" parent="ControlPanel"]
+mesh = SubResource("BoxMesh_panel")
+
+[node name="ScreenMesh" type="MeshInstance3D" parent="ControlPanel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0.19)
+mesh = SubResource("BoxMesh_screen")
+
+[node name="StatusLight" type="OmniLight3D" parent="ControlPanel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.45)
+light_color = Color(0.95, 0.15, 0.22, 1)
+light_energy = 1.6
+omni_range = 4.5
+
+[node name="MetalCabinet" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.15, -3.72)
+
+[node name="BackPlate" type="MeshInstance3D" parent="MetalCabinet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.24)
+mesh = SubResource("BoxMesh_cab_back")
+
+[node name="LeftWall" type="MeshInstance3D" parent="MetalCabinet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.46, 0, 0)
+mesh = SubResource("BoxMesh_cab_side")
+
+[node name="RightWall" type="MeshInstance3D" parent="MetalCabinet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 0, 0)
+mesh = SubResource("BoxMesh_cab_side")
+
+[node name="TopPlate" type="MeshInstance3D" parent="MetalCabinet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.71, 0)
+mesh = SubResource("BoxMesh_cab_tb")
+
+[node name="BottomPlate" type="MeshInstance3D" parent="MetalCabinet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.71, 0)
+mesh = SubResource("BoxMesh_cab_tb")
+
+[node name="DoorPivot" type="Node3D" parent="MetalCabinet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.46, 0, 0.26)
+
+[node name="DoorMesh" type="MeshInstance3D" parent="MetalCabinet/DoorPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 0, 0)
+mesh = SubResource("BoxMesh_cab_door")
+
+[node name="LockLight" type="OmniLight3D" parent="MetalCabinet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0.42)
+light_color = Color(0.95, 0.15, 0.22, 1)
+light_energy = 1.4
+omni_range = 4.0
+
+[node name="HammerPickup" type="StaticBody3D" parent="MetalCabinet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0.05)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MetalCabinet/HammerPickup"]
+shape = SubResource("BoxShape3D_hammer")
+disabled = true
+
+[node name="Visual" type="Node3D" parent="MetalCabinet/HammerPickup"]
+transform = Transform3D(0.94, 0, -0.34, 0, 1, 0, 0.34, 0, 0.94, 0, 0, 0)
+
+[node name="Handle" type="MeshInstance3D" parent="MetalCabinet/HammerPickup/Visual"]
+mesh = SubResource("CylinderMesh_handle")
+
+[node name="Head" type="MeshInstance3D" parent="MetalCabinet/HammerPickup/Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19, 0)
+mesh = SubResource("BoxMesh_head")
+
+[node name="RoomLights" type="Node3D" parent="."]
+
+[node name="LightMain" type="OmniLight3D" parent="RoomLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 0.5)
+light_color = Color(0.68, 0.32, 0.78, 1)
+light_energy = 3.2
+omni_range = 12.0
+
+[node name="LightCrimson" type="OmniLight3D" parent="RoomLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, -2.2)
+light_color = Color(0.85, 0.16, 0.26, 1)
+light_energy = 2.2
+omni_range = 9.0
+
+[node name="BuzzAudio" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.3, -3.5)
+unit_size = 4.0
+max_distance = 12.0
+bus = &"Master"
+
+[node name="RoomSFX" type="AudioStreamPlayer" parent="."]
+bus = &"Master"

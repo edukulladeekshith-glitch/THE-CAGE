@@ -1,0 +1,41 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Game/Cage04/CombatRig.gd" id="1_combat_rig"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_fist"]
+size = Vector3(0.11, 0.11, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_guard"]
+size = Vector3(0.12, 0.24, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_boot"]
+size = Vector3(0.16, 0.13, 0.34)
+
+[node name="CombatRig" type="Node3D"]
+visible = false
+script = ExtResource("1_combat_rig")
+
+[node name="RightFist" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.22, -0.34)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_fist")
+
+[node name="LeftGuard" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 0, 0, 1, -0.32, -0.26, -0.32)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_guard")
+
+[node name="BootKick" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0.08, -0.45, -0.22)
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_boot")
+
+[node name="HitSound" type="AudioStreamPlayer" parent="."]
+volume_db = -5.0
+
+[node name="HeavyHitSound" type="AudioStreamPlayer" parent="."]
+volume_db = -3.0
+
+[node name="SwingSound" type="AudioStreamPlayer" parent="."]
+volume_db = -10.0

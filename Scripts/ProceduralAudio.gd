@@ -233,3 +233,203 @@ static func create_clue_chime() -> AudioStreamWAV:
 		samples[i] = clampf(n1 + n2, -0.95, 0.95)
 
 	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_horror_ambience() -> AudioStreamWAV:
+	var duration := 4.0
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+
+	var air_lp := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9417
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var d1 := sin(TAU * 32.0 * t) * 0.34
+		var d2 := sin(TAU * 45.25 * t) * 0.18
+		var d3 := sin(TAU * 136.0 * t) * (0.04 + 0.03 * sin(TAU * 0.5 * t))
+		var pulse := 0.75 + 0.25 * sin(TAU * 0.25 * t)
+		var noise := rng.randf_range(-1.0, 1.0)
+		air_lp = lerpf(air_lp, noise, 0.02)
+		samples[i] = clampf((d1 + d2 + d3) * pulse * 0.45 + air_lp * 0.24, -0.95, 0.95)
+
+	var fade_len := 512
+	for i in range(fade_len):
+		var w := float(i) / float(fade_len)
+		var tail_idx := sample_count - fade_len + i
+		samples[i] = lerpf(samples[tail_idx], samples[i], w)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_FORWARD)
+
+
+static func create_teleport_whoosh() -> AudioStreamWAV:
+	var duration := 0.55
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9511
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var env := sin(clampf(t / duration, 0.0, 1.0) * PI)
+		var sweep_f := lerpf(180.0, 620.0, t / duration)
+		var tone := sin(TAU * sweep_f * t) * 0.35 + sin(TAU * (sweep_f * 1.5) * t) * 0.16
+		var shimmer := rng.randf_range(-1.0, 1.0) * 0.14
+		samples[i] = clampf((tone + shimmer) * env * 0.65, -0.95, 0.95)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_melee_hit(heavy: bool = false) -> AudioStreamWAV:
+	var duration := 0.22 if heavy else 0.14
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9613 if heavy else 9601
+	var lp := 0.0
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var base_f := 88.0 if heavy else 135.0
+		var thud := sin(TAU * base_f * t * exp(-t * 3.0)) * exp(-t * 18.0) * 0.75
+		var n := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, 0.25)
+		var snap := lp * exp(-t * 26.0) * 0.45
+		samples[i] = clampf(thud + snap, -0.95, 0.95)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_zombie_growl(pitch_scale: float = 1.0) -> AudioStreamWAV:
+	var duration := 0.65
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9701
+	var lp := 0.0
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var env := sin(clampf(t / duration, 0.0, 1.0) * PI)
+		var f := (72.0 + 18.0 * sin(t * 14.0)) * pitch_scale
+		var rasp := sin(TAU * f * t) * 0.42 + sin(TAU * (f * 1.48) * t) * 0.24
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.12)
+		samples[i] = clampf((rasp + lp * 0.35) * env * 0.65, -0.95, 0.95)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_footstep_thud() -> AudioStreamWAV:
+	var duration := 0.09
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9777
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var thud := sin(TAU * 95.0 * t) * exp(-t * 42.0) * 0.55
+		var grit := rng.randf_range(-1.0, 1.0) * exp(-t * 65.0) * 0.22
+		samples[i] = clampf(thud + grit, -0.95, 0.95)
+
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_electrical_buzz() -> AudioStreamWAV:
+	var duration := 2.0
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9803
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var hum := sin(TAU * 60.0 * t) * 0.22 + sin(TAU * 120.0 * t) * 0.14 + sin(TAU * 180.0 * t) * 0.06
+		var crackle := 0.0
+		if rng.randf() > 0.992:
+			crackle = rng.randf_range(-0.35, 0.35)
+		samples[i] = clampf(hum * 0.45 + crackle * 0.4, -0.95, 0.95)
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_FORWARD)
+
+
+static func create_wire_snap() -> AudioStreamWAV:
+	var duration := 0.14
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9817
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var click := sin(TAU * 920.0 * t) * exp(-t * 36.0) * 0.5
+		var chirp := sin(TAU * 1480.0 * t) * exp(-t * 28.0) * 0.3
+		var snap := rng.randf_range(-1.0, 1.0) * exp(-t * 55.0) * 0.25
+		samples[i] = clampf(click + chirp + snap, -0.95, 0.95)
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_spark_error() -> AudioStreamWAV:
+	var duration := 0.32
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9829
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var buzz := sin(TAU * 155.0 * t) * 0.36 + sin(TAU * 233.0 * t) * 0.24
+		var zap := rng.randf_range(-1.0, 1.0) * exp(-t * 10.0) * 0.45
+		samples[i] = clampf((buzz * exp(-t * 7.0)) + zap, -0.95, 0.95)
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_power_restore() -> AudioStreamWAV:
+	var duration := 0.9
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var env := minf(t / 0.08, 1.0) * exp(-maxf(t - 0.15, 0.0) * 2.4)
+		var freq := lerpf(160.0, 520.0, clampf(t / 0.45, 0.0, 1.0))
+		var chord := sin(TAU * freq * t) * 0.35 + sin(TAU * (freq * 1.5) * t) * 0.22 + sin(TAU * 440.0 * t) * 0.2
+		samples[i] = clampf(chord * env * 0.75, -0.95, 0.95)
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_wood_hit(heavy_break: bool = false) -> AudioStreamWAV:
+	var duration := 0.42 if heavy_break else 0.20
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9851 if heavy_break else 9839
+	var lp := 0.0
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var thump := sin(TAU * (110.0 if not heavy_break else 76.0) * t) * exp(-t * 22.0) * 0.65
+		var crack := sin(TAU * 480.0 * t) * exp(-t * 35.0) * 0.3
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.38)
+		var splinter := lp * exp(-t * (11.0 if heavy_break else 24.0)) * (0.65 if heavy_break else 0.4)
+		samples[i] = clampf(thump + crack + splinter, -0.95, 0.95)
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_item_pickup() -> AudioStreamWAV:
+	var duration := 0.38
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var note := 523.25 if t < 0.14 else 783.99
+		var env := exp(-fmod(t, 0.14) * 14.0) if t < 0.14 else exp(-(t - 0.14) * 9.0)
+		var tone := sin(TAU * note * t) * 0.42 + sin(TAU * note * 2.0 * t) * 0.15
+		samples[i] = clampf(tone * env * 0.75, -0.95, 0.95)
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)

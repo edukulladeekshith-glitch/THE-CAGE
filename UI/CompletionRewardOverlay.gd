@@ -41,6 +41,8 @@ func show_completion(
 	_cage_number = cage_num
 	_current_scene_path = current_scene_path
 	_next_scene_path = next_scene_path
+	if _next_scene_path.is_empty() and _cage_number == 3 and ResourceLoader.exists(GameState.CAGE04_SCENE):
+		_next_scene_path = GameState.CAGE04_SCENE
 	_final_message = final_message
 	_active = true
 
@@ -157,5 +159,7 @@ func _on_replay_pressed() -> void:
 	claim_button.disabled = true
 	continue_button.disabled = true
 	replay_button.disabled = true
+	if _cage_number == 4:
+		GameState.reset_cage4_for_replay()
 	GameState.prepare_cage_entry(_cage_number)
 	GameState.transition_to_scene(_current_scene_path)

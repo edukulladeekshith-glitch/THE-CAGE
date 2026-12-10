@@ -281,3 +281,106 @@ void fragment() {
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	return mat
+
+
+static func create_rusted_pipe_material(albedo: Color = Color("#5C4A3E"), metallic: float = 0.45, roughness: float = 0.62, uv_scale: Vector3 = Vector3(1.0, 1.0, 1.0)) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = albedo
+	mat.metallic = metallic
+	mat.roughness = roughness
+	mat.uv1_scale = uv_scale
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+	var alb := _get_tex(TEX_METAL_ALBEDO)
+	if alb:
+		mat.albedo_texture = alb
+	var nrm := _get_tex(TEX_METAL_NORMAL)
+	if nrm:
+		mat.normal_enabled = true
+		mat.normal_scale = 0.55
+		mat.normal_texture = nrm
+	var rgh := _get_tex(TEX_METAL_ROUGH)
+	if rgh:
+		mat.roughness_texture = rgh
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	return mat
+
+
+static func create_wet_concrete_material(albedo: Color = Color("#2A3B4A"), metallic: float = 0.08, roughness: float = 0.42, uv_scale: Vector3 = Vector3(0.6, 0.6, 0.6)) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = albedo
+	mat.metallic = metallic
+	mat.roughness = roughness
+	mat.uv1_scale = uv_scale
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+	var alb := _get_tex(TEX_CONCRETE_ALBEDO)
+	if alb:
+		mat.albedo_texture = alb
+	var nrm := _get_tex(TEX_CONCRETE_NORMAL)
+	if nrm:
+		mat.normal_enabled = true
+		mat.normal_scale = 0.5
+		mat.normal_texture = nrm
+	var rgh := _get_tex(TEX_CONCRETE_ROUGH)
+	if rgh:
+		mat.roughness_texture = rgh
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	return mat
+
+
+static func create_cardboard_material(albedo: Color = Color("#8B6F4F"), metallic: float = 0.02, roughness: float = 0.85, uv_scale: Vector3 = Vector3(1.2, 1.2, 1.2)) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = albedo
+	mat.metallic = metallic
+	mat.roughness = roughness
+	mat.uv1_scale = uv_scale
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+	var alb := _get_tex(TEX_PAPER_ALBEDO)
+	if alb:
+		mat.albedo_texture = alb
+	var nrm := _get_tex(TEX_PAPER_NORMAL)
+	if nrm:
+		mat.normal_enabled = true
+		mat.normal_scale = 0.35
+		mat.normal_texture = nrm
+	var rgh := _get_tex(TEX_PAPER_ROUGH)
+	if rgh:
+		mat.roughness_texture = rgh
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	return mat
+
+
+static func create_puddle_material(color: Color = Color("#1E2B36"), emissive: bool = false) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.metallic = 0.95
+	mat.roughness = 0.18
+	mat.transparency = 2
+	mat.alpha_scissor_threshold = 0.4
+	if emissive:
+		mat.emission_enabled = true
+		mat.emission = Color("#38BDF8")
+		mat.emission_energy_multiplier = 0.6
+	return mat
+
+
+static func create_stain_material(color: Color = Color("#3A4A5A"), emissive: bool = false) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.metallic = 0.0
+	mat.roughness = 0.88
+	mat.transparency = 2
+	mat.alpha_scissor_threshold = 0.5
+	if emissive:
+		mat.emission_enabled = true
+		mat.emission = Color("#1E3A5A")
+		mat.emission_energy_multiplier = 0.5
+	return mat
