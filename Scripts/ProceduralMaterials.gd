@@ -313,24 +313,37 @@ static func create_wet_concrete_material(albedo: Color = Color("#2A3B4A"), metal
 	mat.albedo_color = albedo
 	mat.metallic = metallic
 	mat.roughness = roughness
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.uv1_scale = uv_scale
-	mat.uv1_triplanar = true
-	mat.uv1_world_triplanar = true
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-
-	var alb := _get_tex(TEX_CONCRETE_ALBEDO)
-	if alb:
-		mat.albedo_texture = alb
+	mat.albedo_texture = _get_or_create_wet_patch_tex()
 	var nrm := _get_tex(TEX_CONCRETE_NORMAL)
 	if nrm:
 		mat.normal_enabled = true
 		mat.normal_scale = 0.5
 		mat.normal_texture = nrm
-	var rgh := _get_tex(TEX_CONCRETE_ROUGH)
-	if rgh:
-		mat.roughness_texture = rgh
-		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	return mat
+
+
+static func _get_or_create_wet_patch_tex() -> Texture2D:
+	var key := "__wet_patch_mask__"
+	if _tex_cache.has(key):
+		return _tex_cache[key] as Texture2D
+	var sz := 128
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 3191
+	noise.frequency = 0.04
+	for y in range(sz):
+		for x in range(sz):
+			var nx := (float(x) / float(sz)) * 2.0 - 1.0
+			var ny := (float(y) / float(sz)) * 2.0 - 1.0
+			var dist := sqrt(nx * nx + ny * ny)
+			var warp := noise.get_noise_2d(float(x), float(y)) * 0.25
+			var edge := 1.0 - smoothstep_f(0.40, 0.94, dist + warp)
+			img.set_pixel(x, y, Color(0.75, 0.80, 0.85, clampf(edge * 0.72, 0.0, 1.0)))
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
 
 
 static func create_cardboard_material(albedo: Color = Color("#8B6F4F"), metallic: float = 0.02, roughness: float = 0.85, uv_scale: Vector3 = Vector3(1.2, 1.2, 1.2)) -> StandardMaterial3D:
@@ -358,29 +371,84 @@ static func create_cardboard_material(albedo: Color = Color("#8B6F4F"), metallic
 	return mat
 
 
-static func create_puddle_material(color: Color = Color("#1E2B36"), emissive: bool = false) -> StandardMaterial3D:
+static func create_puddle_material(color: Color = Color("#182530"), emissive: bool = false) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
-	mat.metallic = 0.95
-	mat.roughness = 0.18
-	mat.transparency = 2
-	mat.alpha_scissor_threshold = 0.4
+	mat.metallic = 0.72
+	mat.roughness = 0.08
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _get_or_create_puddle_tex()
+	mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
 	if emissive:
 		mat.emission_enabled = true
-		mat.emission = Color("#38BDF8")
-		mat.emission_energy_multiplier = 0.6
+		mat.emission = Color("#2C5876")
+		mat.emission_energy_multiplier = 0.35
 	return mat
 
 
-static func create_stain_material(color: Color = Color("#3A4A5A"), emissive: bool = false) -> StandardMaterial3D:
+static func create_stain_material(color: Color = Color("#2A353F"), emissive: bool = false) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.metallic = 0.0
-	mat.roughness = 0.88
-	mat.transparency = 2
-	mat.alpha_scissor_threshold = 0.5
+	mat.roughness = 0.90
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _get_or_create_stain_tex()
+	mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
 	if emissive:
 		mat.emission_enabled = true
-		mat.emission = Color("#1E3A5A")
-		mat.emission_energy_multiplier = 0.5
+		mat.emission = Color("#1A2D3E")
+		mat.emission_energy_multiplier = 0.3
 	return mat
+
+
+static func _get_or_create_puddle_tex() -> Texture2D:
+	var key := "__puddle_mask__"
+	if _tex_cache.has(key):
+		return _tex_cache[key] as Texture2D
+	var sz := 128
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 4219
+	noise.frequency = 0.045
+	for y in range(sz):
+		for x in range(sz):
+			var nx := (float(x) / float(sz)) * 2.0 - 1.0
+			var ny := (float(y) / float(sz)) * 2.0 - 1.0
+			var dist := sqrt(nx * nx + ny * ny)
+			var warp := noise.get_noise_2d(float(x), float(y)) * 0.28
+			var edge := 1.0 - smoothstep_f(0.55, 0.92, dist + warp)
+			var oil_ring := 0.72 + 0.28 * sin((dist + warp) * 18.0)
+			img.set_pixel(x, y, Color(0.75 * oil_ring, 0.85 * oil_ring, 0.95, clampf(edge * 0.86, 0.0, 1.0)))
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func _get_or_create_stain_tex() -> Texture2D:
+	var key := "__stain_mask__"
+	if _tex_cache.has(key):
+		return _tex_cache[key] as Texture2D
+	var sz := 128
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 7311
+	noise.frequency = 0.08
+	for y in range(sz):
+		for x in range(sz):
+			var u := float(x) / float(sz)
+			var v := float(y) / float(sz)
+			var dx := absf(u - 0.5) * 2.0
+			var streak := noise.get_noise_2d(float(x) * 2.2, float(y) * 0.35)
+			var v_fade := smoothstep_f(0.0, 0.16, v) * (1.0 - smoothstep_f(0.72, 1.0, v))
+			var h_fade := 1.0 - smoothstep_f(0.32, 0.92, dx + streak * 0.35)
+			var grime := clampf(0.45 + streak * 0.55, 0.25, 0.95)
+			var alpha := clampf(v_fade * h_fade * (0.65 + 0.35 * grime), 0.0, 0.92)
+			img.set_pixel(x, y, Color(grime * 0.72, grime * 0.76, grime * 0.70, alpha))
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func smoothstep_f(edge0: float, edge1: float, x: float) -> float:
+	var t := clampf((x - edge0) / maxf(edge1 - edge0, 0.0001), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)

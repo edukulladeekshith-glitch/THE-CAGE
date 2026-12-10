@@ -433,3 +433,37 @@ static func create_item_pickup() -> AudioStreamWAV:
 		var tone := sin(TAU * note * t) * 0.42 + sin(TAU * note * 2.0 * t) * 0.15
 		samples[i] = clampf(tone * env * 0.75, -0.95, 0.95)
 	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_industrial_drip_ambience() -> AudioStreamWAV:
+	var duration := 4.0
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6407
+	var lp := 0.0
+
+	var drop_times := [0.28, 0.95, 1.72, 2.38, 3.05, 3.68]
+	var drop_pitches := [940.0, 1180.0, 860.0, 1290.0, 990.0, 1120.0]
+
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		# Underground pipe groan + wet echo airflow
+		var pipe_hum := sin(TAU * 48.0 * t) * 0.24 + sin(TAU * 72.0 * t) * 0.12
+		var n := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, 0.03)
+		var val := pipe_hum * 0.35 + lp * 0.18
+
+		for d in range(drop_times.size()):
+			var dt := t - float(drop_times[d])
+			if dt >= 0.0 and dt < 0.18:
+				var freq := float(drop_pitches[d]) * (1.0 + dt * 3.8)
+				val += sin(TAU * freq * dt) * exp(-dt * 26.0) * 0.48
+		samples[i] = clampf(val, -0.95, 0.95)
+
+	var fade_len := 512
+	for i in range(fade_len):
+		var w := float(i) / float(fade_len)
+		samples[i] = lerpf(samples[sample_count - fade_len + i], samples[i], w)
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_FORWARD)

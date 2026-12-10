@@ -55,9 +55,11 @@ var _ceiling_pipes: Array[MeshInstance3D] = []
 var _wall_pipes: Array[MeshInstance3D] = []
 var _drip_particles_left: GPUParticles3D
 var _drip_particles_right: GPUParticles3D
+var _drip_emitters: Array[GPUParticles3D] = []
 var _puddles: Array[MeshInstance3D] = []
 var _stains: Array[MeshInstance3D] = []
 var _debris_props: Array[MeshInstance3D] = []
+var _drip_audio: AudioStreamPlayer
 
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var main_spot_light: SpotLight3D = $Main_Spot_Light
@@ -139,14 +141,14 @@ func _ready() -> void:
 
 
 func _apply_cage03_materials() -> void:
-	# Light Blue + White visual theme with photorealistic PBR maps
-	var floor_mat := ProceduralMaterials.create_floor_surface(Color("#B8D2EA"), 0.14, 0.58)
-	var wall_mat := ProceduralMaterials.create_concrete_wall(Color("#DCE9F6"), 0.04, 0.76)
-	var ceiling_mat := ProceduralMaterials.create_concrete_wall(Color("#CFE1F2"), 0.04, 0.78)
-	var pillar_mat := ProceduralMaterials.create_brushed_metal(Color("#60A5FA"), 0.58, 0.38)
-	var furniture_mat := ProceduralMaterials.create_brushed_metal(Color("#93C5FD"), 0.42, 0.44)
-	var door_mat := ProceduralMaterials.create_brushed_metal(Color("#7DB8F2"), 0.68, 0.34)
-	var slate_mat := ProceduralMaterials.create_brushed_metal(Color("#1E293B"), 0.72, 0.38)
+	# Abandoned underground industrial theme (damp grime-stained light-blue/slate concrete + corroded steel)
+	var floor_mat := ProceduralMaterials.create_floor_surface(Color("#5C7082"), 0.22, 0.54)
+	var wall_mat := ProceduralMaterials.create_concrete_wall(Color("#7B92A6"), 0.06, 0.86)
+	var ceiling_mat := ProceduralMaterials.create_concrete_wall(Color("#64798C"), 0.06, 0.88)
+	var pillar_mat := ProceduralMaterials.create_brushed_metal(Color("#365B82"), 0.62, 0.44)
+	var furniture_mat := ProceduralMaterials.create_brushed_metal(Color("#4E6E92"), 0.48, 0.52)
+	var door_mat := ProceduralMaterials.create_brushed_metal(Color("#496D91"), 0.68, 0.38)
+	var slate_mat := ProceduralMaterials.create_brushed_metal(Color("#1A222C"), 0.72, 0.42)
 
 	$Chamber/Floor/FloorMesh.material_override = floor_mat
 	$Chamber/Ceiling.material_override = ceiling_mat
@@ -202,216 +204,228 @@ func _apply_cage03_materials() -> void:
 
 
 func _build_industrial_decay() -> void:
-	# Create decay materials
-	_pipe_mat = ProceduralMaterials.create_rusted_pipe_material(Color("#5C4A3E"), 0.45, 0.62)
-	_wet_patch_mat = ProceduralMaterials.create_wet_concrete_material(Color("#2A3B4A"), 0.08, 0.42)
-	_puddle_mat = ProceduralMaterials.create_puddle_material(Color("#1E2B36"))
-	_stain_mat = ProceduralMaterials.create_stain_material(Color("#3A4A5A"))
-	_debris_mat = ProceduralMaterials.create_cardboard_material(Color("#8B6F4F"), 0.02, 0.85)
+	_pipe_mat = ProceduralMaterials.create_rusted_pipe_material(Color("#5E4132"), 0.58, 0.54)
+	var dark_iron_mat := ProceduralMaterials.create_rusted_pipe_material(Color("#38363A"), 0.65, 0.48)
+	_wet_patch_mat = ProceduralMaterials.create_wet_concrete_material(Color("#2D3D4A"), 0.14, 0.30)
+	_puddle_mat = ProceduralMaterials.create_puddle_material(Color("#1A2A35"))
+	_stain_mat = ProceduralMaterials.create_stain_material(Color("#263038"))
+	var mould_stain_mat := ProceduralMaterials.create_stain_material(Color("#243326"))
+	_debris_mat = ProceduralMaterials.create_cardboard_material(Color("#6E5942"), 0.02, 0.88)
 
-	# Create decay parent nodes
 	var pipes_root := Node3D.new()
 	pipes_root.name = "PipesAndDecay"
 	add_child(pipes_root)
 
-	# ===== CEILING PIPES =====
-	# Main horizontal run (north wall, near ceiling)
-	_add_pipe(pipes_root, "CeilingPipe_Main", Vector3(0.0, 2.85, -2.8), Vector3(8.0, 0.18, 0.18), _pipe_mat)
-	# Second horizontal run (south area)
-	_add_pipe(pipes_root, "CeilingPipe_South", Vector3(0.0, 2.85, 1.8), Vector3(8.0, 0.15, 0.15), _pipe_mat)
+	# ===== CEILING CYLINDRICAL DRAINAGE NETWORK =====
+	_add_pipe(pipes_root, "CeilingPipe_North", Vector3(0.0, 2.86, -2.8), Vector3(8.0, 0.16, 0.16), _pipe_mat)
+	_add_pipe(pipes_root, "CeilingPipe_Mid", Vector3(0.0, 2.92, 0.25), Vector3(8.0, 0.12, 0.12), dark_iron_mat)
+	_add_pipe(pipes_root, "CeilingPipe_South", Vector3(0.0, 2.86, 2.2), Vector3(8.0, 0.15, 0.15), _pipe_mat)
+	_add_pipe(pipes_root, "CeilingPipe_CrossW", Vector3(-2.6, 2.84, -0.3), Vector3(0.13, 0.13, 5.2), _pipe_mat)
+	_add_pipe(pipes_root, "CeilingPipe_CrossE", Vector3(2.6, 2.84, -0.3), Vector3(0.13, 0.13, 5.2), dark_iron_mat)
 
-	# Elbows turning pipes at ceiling corners
-	_add_pipe(pipes_root, "CeilingElbow_NW", Vector3(-3.6, 2.85, -2.8), Vector3(0.3, 0.18, 0.3), _pipe_mat)
-	_add_pipe(pipes_root, "CeilingElbow_NE", Vector3(3.6, 2.85, -2.8), Vector3(0.3, 0.18, 0.3), _pipe_mat)
-	_add_pipe(pipes_root, "CeilingElbow_SW", Vector3(-3.6, 2.85, 1.8), Vector3(0.3, 0.15, 0.3), _pipe_mat)
-	_add_pipe(pipes_root, "CeilingElbow_SE", Vector3(3.6, 2.85, 1.8), Vector3(0.3, 0.15, 0.3), _pipe_mat)
+	# Flanged collars & brackets along ceiling runs
+	for bx in [-3.2, -1.6, 0.0, 1.6, 3.2]:
+		_add_pipe(pipes_root, "CeilingBracketN_%s" % str(bx), Vector3(bx, 2.97, -2.8), Vector3(0.09, 0.22, 0.09), dark_iron_mat, true)
+		_add_pipe(pipes_root, "CeilingBracketS_%s" % str(bx), Vector3(bx, 2.97, 2.2), Vector3(0.09, 0.22, 0.09), dark_iron_mat, true)
 
-	# ===== WALL PIPES =====
-	# North wall vertical pipe
-	_add_pipe(pipes_root, "NorthWallPipe_V1", Vector3(-2.8, 1.5, -3.95), Vector3(0.16, 2.6, 0.16), _pipe_mat)
-	# East wall vertical pipe
-	_add_pipe(pipes_root, "EastWallPipe_V1", Vector3(3.95, 1.5, 0.5), Vector3(0.16, 2.6, 0.16), _pipe_mat)
-	# West wall vertical pipe
-	_add_pipe(pipes_root, "WestWallPipe_V1", Vector3(-3.95, 1.5, -1.2), Vector3(0.18, 2.8, 0.18), _pipe_mat)
+	# ===== WALL DRAINAGE PIPES (positioned clear of HiddenMarkings, Poster, Plaque & Keypad) =====
+	_add_pipe(pipes_root, "NorthWallPipe_L", Vector3(-3.35, 1.48, -3.90), Vector3(0.14, 2.96, 0.14), _pipe_mat)
+	_add_pipe(pipes_root, "NorthWallPipe_R", Vector3(3.35, 1.48, -3.90), Vector3(0.14, 2.96, 0.14), dark_iron_mat)
+	_add_pipe(pipes_root, "NorthWallPipe_Top", Vector3(0.0, 2.66, -3.90), Vector3(6.8, 0.12, 0.12), _pipe_mat)
 
-	# Horizontal wall pipes
-	_add_pipe(pipes_root, "EastWallPipe_H1", Vector3(3.95, 2.4, 0.5), Vector3(0.15, 0.15, 2.4), _pipe_mat)
+	_add_pipe(pipes_root, "WestWallPipe_N", Vector3(-3.90, 1.48, -2.65), Vector3(0.15, 2.96, 0.15), _pipe_mat)
+	_add_pipe(pipes_root, "WestWallPipe_S", Vector3(-3.90, 1.48, 2.25), Vector3(0.13, 2.96, 0.13), dark_iron_mat)
+	_add_pipe(pipes_root, "WestWallPipe_High", Vector3(-3.90, 2.58, -0.2), Vector3(0.12, 0.12, 5.2), _pipe_mat)
 
-	# ===== PIPE JOINTS & VALVES =====
-	# Leak point 1: main ceiling pipe joint at north-east
-	_add_pipe(pipes_root, "LeakJoint_1", Vector3(2.2, 2.85, -2.8), Vector3(0.4, 0.26, 0.26), _pipe_mat)
-	# Leak point 2: ceiling south pipe joint
-	_add_pipe(pipes_root, "LeakJoint_2", Vector3(-1.8, 2.85, 1.8), Vector3(0.38, 0.22, 0.22), _pipe_mat)
-	# Leak point 3: east wall pipe joint
-	_add_pipe(pipes_root, "LeakJoint_3", Vector3(3.95, 1.8, 0.5), Vector3(0.24, 0.4, 0.24), _pipe_mat)
+	_add_pipe(pipes_root, "EastWallPipe_N", Vector3(3.90, 1.48, -2.45), Vector3(0.14, 2.96, 0.14), dark_iron_mat)
+	_add_pipe(pipes_root, "EastWallPipe_S", Vector3(3.90, 1.48, 1.75), Vector3(0.16, 2.96, 0.16), _pipe_mat)
+	_add_pipe(pipes_root, "EastWallPipe_High", Vector3(3.90, 2.40, -0.35), Vector3(0.13, 0.13, 4.4), _pipe_mat)
 
-	# Valve wheel on east wall pipe
-	var valve := _add_pipe(pipes_root, "ValveWheel_E", Vector3(3.85, 1.55, 0.5), Vector3(0.06, 0.35, 0.35), _pipe_mat)
-	valve.rotation.z = deg_to_rad(15.0)
+	_add_pipe(pipes_root, "SouthWallPipe_W", Vector3(-3.45, 1.48, 3.90), Vector3(0.13, 2.96, 0.13), dark_iron_mat)
+	_add_pipe(pipes_root, "SouthWallPipe_E", Vector3(3.45, 1.48, 3.90), Vector3(0.13, 2.96, 0.13), _pipe_mat)
 
-	# Pipe brackets/chains (dark metal strips)
-	var bracket_mat := ProceduralMaterials.create_rusted_pipe_material(Color("#3A3A3A"), 0.55, 0.55)
-	for bx in [-3.0, -1.5, 0.0, 1.5, 3.0]:
-		_add_pipe(pipes_root, "CeilingBracket_%s" % str(bx), Vector3(bx, 2.95, -2.8), Vector3(0.12, 0.2, 0.12), bracket_mat)
+	# Flanged leak joints & rusted valve wheels
+	_add_pipe(pipes_root, "LeakJoint_1", Vector3(2.2, 2.86, -2.8), Vector3(0.28, 0.24, 0.24), dark_iron_mat)
+	_add_pipe(pipes_root, "LeakJoint_2", Vector3(-1.8, 2.86, 2.2), Vector3(0.28, 0.24, 0.24), dark_iron_mat)
+	_add_pipe(pipes_root, "LeakJoint_3", Vector3(3.84, 2.40, 0.65), Vector3(0.22, 0.22, 0.30), dark_iron_mat)
+	_add_pipe(pipes_root, "LeakJoint_4", Vector3(-3.84, 2.58, -1.8), Vector3(0.22, 0.22, 0.30), dark_iron_mat)
 
-	# ===== DRIP PARTICLES =====
-	# Leak 1: North ceiling pipe → drips down to puddle at (2.2, 0, -2.8)
-	_drip_particles_left = _make_drip_particles(pipes_root, "DripParticles_L", Vector3(2.2, 2.78, -2.8))
-	# Leak 2: South ceiling pipe → drips at (-1.8, 0, 1.8)
-	_drip_particles_right = _make_drip_particles(pipes_root, "DripParticles_R", Vector3(-1.8, 2.78, 1.8))
+	var valve_e := _add_pipe(pipes_root, "ValveWheel_E", Vector3(3.75, 1.48, 1.75), Vector3(0.05, 0.32, 0.32), _pipe_mat)
+	valve_e.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	var valve_w := _add_pipe(pipes_root, "ValveWheel_W", Vector3(-3.75, 1.42, 2.25), Vector3(0.05, 0.28, 0.28), _pipe_mat)
+	valve_w.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 
-	# ===== PUDDLES (at leak points) =====
-	var puddle_1 := _add_puddle(pipes_root, Vector3(2.2, 0.012, -2.8), 0.75)
-	var puddle_2 := _add_puddle(pipes_root, Vector3(-1.8, 0.012, 1.8), 0.55)
-	var puddle_3 := _add_puddle(pipes_root, Vector3(3.65, 0.012, 0.5), 0.4)
-	_puddles = [puddle_1, puddle_2, puddle_3]
+	# ===== 4 WATER LEAKS (drip emitters, organic wet patches, shiny oil puddles) =====
+	_drip_particles_left = _make_drip_particles(pipes_root, "DripParticles_1", Vector3(2.2, 2.75, -2.8))
+	_drip_particles_right = _make_drip_particles(pipes_root, "DripParticles_2", Vector3(-1.8, 2.75, 2.2))
+	var drip_3 := _make_drip_particles(pipes_root, "DripParticles_3", Vector3(3.72, 2.30, 0.65))
+	var drip_4 := _make_drip_particles(pipes_root, "DripParticles_4", Vector3(-3.72, 2.48, -1.8))
+	_drip_emitters = [_drip_particles_left, _drip_particles_right, drip_3, drip_4]
 
-	# ===== WET PATCHES UNDER PIPES =====
-	var wet_1 := _add_wet_patch(pipes_root, Vector3(2.2, 0.006, -2.8), 1.3)
-	var wet_2 := _add_wet_patch(pipes_root, Vector3(-1.8, 0.006, 1.8), 1.1)
-	var wet_3 := _add_wet_patch(pipes_root, Vector3(3.65, 0.006, 0.5), 0.8)
+	var leak_floor_pts: Array[Vector3] = [
+		Vector3(2.2, 0.011, -2.8),
+		Vector3(-1.8, 0.011, 2.2),
+		Vector3(3.45, 0.011, 0.65),
+		Vector3(-3.45, 0.011, -1.8),
+	]
+	var puddle_radii := [0.95, 0.85, 0.72, 0.78]
+	for idx in range(leak_floor_pts.size()):
+		var pt: Vector3 = leak_floor_pts[idx]
+		var r: float = puddle_radii[idx]
+		_add_wet_patch(pipes_root, Vector3(pt.x, 0.005, pt.z), r * 1.45)
+		_puddles.append(_add_puddle(pipes_root, pt, r))
 
-	# ===== WALL STAINS =====
-	# Stains below leak joints
-	var stain_north := _add_stain_plane(pipes_root, Vector3(2.2, 1.6, -3.98), Vector2(0.9, 2.2), Vector3(180.0, 0.0, 0.0))
-	var stain_south := _add_stain_plane(pipes_root, Vector3(-1.8, 1.6, 3.98), Vector2(0.8, 2.0), Vector3(0.0, 180.0, 0.0))
-	_stains = [stain_north, stain_south]
+	# ===== OIL, GRIME & MOULD WALL STAINS (avoiding HiddenMarkings & Poster/Plaque) =====
+	_stains = [
+		_add_stain_plane(pipes_root, Vector3(-3.35, 1.55, -3.88), Vector2(1.05, 2.8), Vector3(0.0, 0.0, 0.0), _stain_mat),
+		_add_stain_plane(pipes_root, Vector3(3.35, 1.55, -3.88), Vector2(1.05, 2.8), Vector3(0.0, 0.0, 0.0), mould_stain_mat),
+		_add_stain_plane(pipes_root, Vector3(0.2, 1.45, -3.88), Vector2(1.4, 2.5), Vector3(0.0, 0.0, 0.0), _stain_mat),
+		_add_stain_plane(pipes_root, Vector3(3.88, 1.45, 0.85), Vector2(1.3, 2.6), Vector3(0.0, -90.0, 0.0), _stain_mat),
+		_add_stain_plane(pipes_root, Vector3(3.88, 1.35, -2.45), Vector2(1.1, 2.4), Vector3(0.0, -90.0, 0.0), mould_stain_mat),
+		_add_stain_plane(pipes_root, Vector3(-3.88, 1.45, -2.35), Vector2(1.2, 2.6), Vector3(0.0, 90.0, 0.0), _stain_mat),
+		_add_stain_plane(pipes_root, Vector3(-3.88, 1.35, 2.25), Vector2(1.1, 2.5), Vector3(0.0, 90.0, 0.0), mould_stain_mat),
+		_add_stain_plane(pipes_root, Vector3(3.35, 1.35, 3.88), Vector2(1.0, 2.4), Vector3(0.0, 180.0, 0.0), _stain_mat),
+	]
 
-	# ===== DEBRIS & TRASH (scattered props) =====
-	# Paper sheets (flat quads)
-	_add_debris_prop(pipes_root, "PaperSheet_1", Vector3(-3.2, 0.015, -1.5), Vector3(0.42, 0.005, 0.3), _debris_mat, 15.0)
-	_add_debris_prop(pipes_root, "PaperSheet_2", Vector3(2.8, 0.015, 2.9), Vector3(0.38, 0.005, 0.28), _debris_mat, -30.0)
-	_add_debris_prop(pipes_root, "PaperSheet_3", Vector3(-0.8, 0.015, 3.3), Vector3(0.4, 0.005, 0.32), _debris_mat, 45.0)
+	# ===== ABANDONED INDUSTRIAL DEBRIS & FLOOR CLUTTER =====
+	_add_debris_prop(pipes_root, "PaperSheet_1", Vector3(-2.3, 0.012, -1.3), Vector3(0.42, 0.005, 0.3), _debris_mat, 18.0)
+	_add_debris_prop(pipes_root, "PaperSheet_2", Vector3(2.5, 0.012, 2.7), Vector3(0.38, 0.005, 0.28), _debris_mat, -34.0)
+	_add_debris_prop(pipes_root, "PaperSheet_3", Vector3(-0.7, 0.012, 3.15), Vector3(0.4, 0.005, 0.32), _debris_mat, 42.0)
 
-	# Cardboard boxes (small cubes)
-	_add_debris_prop(pipes_root, "CardboardBox_1", Vector3(-3.5, 0.18, -3.4), Vector3(0.5, 0.36, 0.5), _debris_mat, 12.0)
-	_add_debris_prop(pipes_root, "CardboardBox_2", Vector3(-3.5, 0.5, -3.4), Vector3(0.35, 0.28, 0.35), _debris_mat, -25.0)
+	_add_debris_prop(pipes_root, "CardboardBox_1", Vector3(-3.45, 0.18, -3.35), Vector3(0.5, 0.36, 0.5), _debris_mat, 14.0)
+	_add_debris_prop(pipes_root, "CardboardBox_2", Vector3(-3.42, 0.5, -3.35), Vector3(0.34, 0.28, 0.34), _debris_mat, -22.0)
+	_add_debris_prop(pipes_root, "RubblePlate_NW", Vector3(-3.3, 0.025, -3.3), Vector3(0.95, 0.05, 0.8), dark_iron_mat, 12.0)
+	_add_debris_prop(pipes_root, "RubblePlate_SE", Vector3(3.25, 0.025, 2.65), Vector3(0.9, 0.05, 0.95), dark_iron_mat, -19.0)
+	_add_debris_prop(pipes_root, "FallenPipe_SW", Vector3(-2.95, 0.05, 2.95), Vector3(0.10, 0.10, 1.15), _pipe_mat, 38.0)
+	_add_debris_prop(pipes_root, "OilDrum_SE", Vector3(3.32, 0.28, 2.95), Vector3(0.34, 0.56, 0.34), _pipe_mat, 0.0)
+	_add_debris_prop(pipes_root, "Can_1", Vector3(-2.9, 0.06, 1.9), Vector3(0.09, 0.12, 0.09), dark_iron_mat, 0.0)
+	_add_debris_prop(pipes_root, "Can_2", Vector3(3.15, 0.06, -1.65), Vector3(0.09, 0.12, 0.09), _pipe_mat, 0.0)
+	_add_debris_prop(pipes_root, "ConcreteChunk_1", Vector3(1.15, 0.045, -3.45), Vector3(0.18, 0.09, 0.16), _wet_patch_mat, 25.0)
+	_add_debris_prop(pipes_root, "ConcreteChunk_2", Vector3(-0.95, 0.04, 1.65), Vector3(0.16, 0.08, 0.15), _wet_patch_mat, -40.0)
 
-	# Debris piles (low, irregular shapes)
-	_add_debris_prop(pipes_root, "DebrisPile_NW", Vector3(-3.4, 0.06, -3.5), Vector3(0.9, 0.12, 0.7), _debris_mat, 0.0)
-	_add_debris_prop(pipes_root, "DebrisPile_SE", Vector3(3.3, 0.06, 2.6), Vector3(0.8, 0.1, 0.9), _debris_mat, 20.0)
-
-	# Crumpled paper balls (small spheres)
-	_add_debris_prop(pipes_root, "PaperBall_1", Vector3(-2.1, 0.05, 0.8), Vector3(0.12, 0.12, 0.12), _debris_mat, 0.0)
-	_add_debris_prop(pipes_root, "PaperBall_2", Vector3(1.9, 0.05, -3.3), Vector3(0.1, 0.1, 0.1), _debris_mat, 0.0)
-	_add_debris_prop(pipes_root, "PaperBall_3", Vector3(0.4, 0.05, 2.4), Vector3(0.11, 0.11, 0.11), _debris_mat, 0.0)
-
-	# Bottles/cans (small cylinders)
-	_add_debris_prop(pipes_root, "Can_1", Vector3(-3.0, 0.06, 1.9), Vector3(0.09, 0.12, 0.09), _debris_mat, 0.0)
-	_add_debris_prop(pipes_root, "Can_2", Vector3(3.2, 0.06, -1.8), Vector3(0.09, 0.12, 0.09), _debris_mat, 0.0)
-
-	# Broken panel pieces (thin boxes leaning)
-	var panel_1 := _add_debris_prop(pipes_root, "BrokenPanel_1", Vector3(-3.8, 0.35, -0.6), Vector3(0.04, 0.7, 0.55), _debris_mat, 78.0)
+	var panel_1 := _add_debris_prop(pipes_root, "BrokenPanel_1", Vector3(-3.78, 0.35, 0.85), Vector3(0.04, 0.7, 0.55), dark_iron_mat, 78.0)
 	panel_1.rotation.x = deg_to_rad(-18.0)
 
 
-func _add_pipe(parent: Node, pipe_name: String, pos: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
+func _add_pipe(parent: Node, pipe_name: String, pos: Vector3, size: Vector3, mat: Material, is_box_bracket: bool = false) -> MeshInstance3D:
 	var mesh_inst := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = mat
-	mesh_inst.mesh = mesh
-	mesh_inst.material_override = mat
-	mesh_inst.global_position = pos
 	mesh_inst.name = pipe_name
+	var rot_deg := Vector3.ZERO
+	if is_box_bracket:
+		var box := BoxMesh.new()
+		box.size = size
+		mesh_inst.mesh = box
+	else:
+		var cyl := CylinderMesh.new()
+		cyl.radial_segments = 12
+		if size.x >= size.y and size.x >= size.z and size.x > size.y * 1.4:
+			var r := maxf(size.y, size.z) * 0.5
+			cyl.top_radius = r
+			cyl.bottom_radius = r
+			cyl.height = size.x
+			rot_deg = Vector3(0.0, 0.0, 90.0)
+		elif size.z >= size.y and size.z >= size.x and size.z > size.y * 1.4:
+			var r2 := maxf(size.x, size.y) * 0.5
+			cyl.top_radius = r2
+			cyl.bottom_radius = r2
+			cyl.height = size.z
+			rot_deg = Vector3(90.0, 0.0, 0.0)
+		else:
+			var r3 := maxf(size.x, size.z) * 0.5
+			cyl.top_radius = r3
+			cyl.bottom_radius = r3
+			cyl.height = size.y
+		mesh_inst.mesh = cyl
+
+	mesh_inst.material_override = mat
 	parent.add_child(mesh_inst)
+	mesh_inst.global_position = pos
+	mesh_inst.rotation_degrees = rot_deg
 	return mesh_inst
 
 
 func _make_drip_particles(parent: Node, particle_name: String, pos: Vector3) -> GPUParticles3D:
 	var particles := GPUParticles3D.new()
 	particles.name = particle_name
-	particles.global_position = pos
-	particles.amount = 12
-	particles.lifetime = 0.9
+	particles.amount = 10
+	particles.lifetime = 0.85
 	particles.one_shot = false
 	particles.emitting = true
-	particles.explosiveness = 0.0
 
 	var process := ParticleProcessMaterial.new()
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
 	process.direction = Vector3(0, -1, 0)
 	process.spread = 2.0
-	process.initial_velocity_min = 0.05
-	process.initial_velocity_max = 0.12
+	process.initial_velocity_min = 0.08
+	process.initial_velocity_max = 0.22
 	process.gravity = Vector3(0, -9.8, 0)
-	process.scale_min = 0.3
-	process.scale_max = 0.55
-	process.damping_min = 0.0
-	process.damping_max = 0.1
+	process.scale_min = 0.35
+	process.scale_max = 0.65
 
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.65, 0.85, 1.0, 0.0))
-	grad.set_color(1, Color(0.65, 0.85, 1.0, 0.85))
-	grad.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+	grad.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
 	grad.colors = PackedColorArray([
-		Color(0.65, 0.85, 1.0, 0.0),
-		Color(0.65, 0.85, 1.0, 0.9),
-		Color(0.65, 0.85, 1.0, 0.9),
-		Color(0.65, 0.85, 1.0, 0.0)
+		Color(0.55, 0.80, 0.96, 0.0),
+		Color(0.65, 0.88, 1.0, 0.85),
+		Color(0.65, 0.88, 1.0, 0.85),
+		Color(0.55, 0.80, 0.96, 0.0)
 	])
 	var grad_tex := GradientTexture1D.new()
 	grad_tex.gradient = grad
 	process.color_ramp = grad_tex
-
 	particles.process_material = process
 
-	# Draw pass: small glowing quad
 	var quad := QuadMesh.new()
 	var quad_mat := StandardMaterial3D.new()
 	quad_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	quad_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	quad_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	quad_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	quad_mat.vertex_color_use_as_albedo = true
 	quad.material = quad_mat
-	quad.size = Vector2(0.025, 0.025)
+	quad.size = Vector2(0.012, 0.065)
 	particles.draw_pass_1 = quad
 
 	parent.add_child(particles)
+	particles.global_position = pos
 	return particles
 
 
 func _add_puddle(parent: Node, pos: Vector3, radius: float) -> MeshInstance3D:
 	var mesh_inst := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = 0.015
-	mesh.radial_segments = 16
-	mesh.material = _puddle_mat
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(radius * 2.0, radius * 2.0)
 	mesh_inst.mesh = mesh
 	mesh_inst.material_override = _puddle_mat
-	mesh_inst.global_position = pos
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mesh_inst)
+	mesh_inst.global_position = pos
+	mesh_inst.rotation_degrees = Vector3(-90.0, randf_range(0.0, 360.0), 0.0)
 	return mesh_inst
 
 
 func _add_wet_patch(parent: Node, pos: Vector3, radius: float) -> MeshInstance3D:
 	var mesh_inst := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = 0.008
-	mesh.radial_segments = 16
-	mesh.material = _wet_patch_mat
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(radius * 2.0, radius * 2.0)
 	mesh_inst.mesh = mesh
 	mesh_inst.material_override = _wet_patch_mat
-	mesh_inst.global_position = pos
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mesh_inst)
+	mesh_inst.global_position = pos
+	mesh_inst.rotation_degrees = Vector3(-90.0, randf_range(0.0, 360.0), 0.0)
 	return mesh_inst
 
 
-func _add_stain_plane(parent: Node, pos: Vector3, size: Vector2, rotation_deg: Vector3) -> MeshInstance3D:
+func _add_stain_plane(parent: Node, pos: Vector3, size: Vector2, rotation_deg: Vector3, stain_material: Material = null) -> MeshInstance3D:
 	var mesh_inst := MeshInstance3D.new()
 	var mesh := QuadMesh.new()
 	mesh.size = size
-	mesh.material = _stain_mat
 	mesh_inst.mesh = mesh
-	mesh_inst.material_override = _stain_mat
-	mesh_inst.global_position = pos
-	mesh_inst.rotation_degrees = rotation_deg
+	mesh_inst.material_override = stain_material if stain_material != null else _stain_mat
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mesh_inst)
+	mesh_inst.global_position = pos
+	mesh_inst.rotation_degrees = rotation_deg
 	return mesh_inst
 
 
@@ -425,52 +439,48 @@ func _add_debris_prop(parent: Node, prop_name: String, pos: Vector3, size: Vecto
 		sphere.radial_segments = 8
 		sphere.rings = 6
 		mesh = sphere
-	elif size.x == size.z and size.y > size.x * 1.2 and size.x < 0.12:
+	elif size.x == size.z and size.y > size.x * 1.2 and size.x < 0.45:
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = size.x * 0.5
 		cyl.bottom_radius = size.x * 0.5
 		cyl.height = size.y
-		cyl.radial_segments = 8
+		cyl.radial_segments = 10
 		mesh = cyl
 	else:
 		var box := BoxMesh.new()
 		box.size = size
 		mesh = box
 
-	mesh.material = mat
 	mesh_inst.mesh = mesh
 	mesh_inst.material_override = mat
-	mesh_inst.global_position = pos
-	mesh_inst.rotation_degrees.y = rot_y_deg
 	mesh_inst.name = prop_name
 	parent.add_child(mesh_inst)
+	mesh_inst.global_position = pos
+	mesh_inst.rotation_degrees.y = rot_y_deg
 	_debris_props.append(mesh_inst)
 	return mesh_inst
 
 
 func _update_decay_visibility(lights_on: bool) -> void:
-	# During OFF phase, decay becomes very dark but particles stay faintly visible
-	var particle_alpha := 0.35 if not lights_on else 1.0
-	if _drip_particles_left:
-		_drip_particles_left.visible = lights_on or true  # Always visible, but dimmer
-		_drip_particles_left.modulate = Color(1, 1, 1, particle_alpha)
-	if _drip_particles_right:
-		_drip_particles_right.visible = lights_on or true
-		_drip_particles_right.modulate = Color(1, 1, 1, particle_alpha)
+	var particle_alpha := 0.25 if not lights_on else 0.9
+	for emitter in _drip_emitters:
+		if is_instance_valid(emitter):
+			emitter.modulate = Color(1, 1, 1, particle_alpha)
 
-	# Puddles get slight emissive boost during OFF phase to catch flashlight
 	if _puddle_mat:
-		if lights_on:
-			_puddle_mat.emission_enabled = false
-		else:
-			_puddle_mat.emission_enabled = true
-			_puddle_mat.emission = Color("#38BDF8")
-			_puddle_mat.emission_energy_multiplier = 0.25
+		_puddle_mat.emission_enabled = false
 
 
 func _setup_audio() -> void:
 	ambient_audio.stream = ProceduralAudio.create_dark_ambient_hum()
 	ambient_audio.play()
+	_drip_audio = AudioStreamPlayer.new()
+	_drip_audio.name = "Drip_Audio"
+	_drip_audio.stream = ProceduralAudio.create_industrial_drip_ambience()
+	_drip_audio.volume_db = -8.0
+	_drip_audio.bus = &"Master"
+	add_child(_drip_audio)
+	_drip_audio.play()
 	door_sound.stream = ProceduralAudio.create_door_mechanism()
 	complete_sound.stream = ProceduralAudio.create_completion_chord()
 	cycle_click_sound.stream = ProceduralAudio.create_flashlight_click()
