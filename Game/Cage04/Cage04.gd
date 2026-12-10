@@ -16,8 +16,11 @@ var _light_blend: Array[float] = []
 var _pair_flipped: Array[bool] = []
 var _cycle_time: float = 0.0
 var _is_teleporting: bool = false
+var _is_smashing: bool = false
+var _hammer_rest_rot: Vector3 = Vector3.ZERO
 var _damage_flash_alpha: float = 0.0
 
+@onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var player: CharacterBody3D = $Player
 @onready var combat_rig: Node3D = $Player/FP_Camera/CombatRig
 @onready var hammer_viewmodel: Node3D = $Player/FP_Camera/HammerViewmodel
@@ -83,6 +86,7 @@ func _ready() -> void:
 
 	wire_panel_ui.power_restored.connect(_on_wire_power_restored)
 	wire_panel_ui.closed.connect(_on_wire_panel_closed)
+	electrical_room.hammer_collected.connect(_on_electrical_hammer_collected)
 	electrical_room.set_active(false)
 
 	destructible_box.sync_state(GameState.cage04_box_strikes, GameState.cage04_box_destroyed)
@@ -97,6 +101,7 @@ func _ready() -> void:
 
 	note_close_btn.pressed.connect(_close_note_overlay)
 	exit_zone.body_entered.connect(_on_exit_zone_entered)
+	_hammer_rest_rot = hammer_viewmodel.rotation
 	hammer_viewmodel.visible = GameState.cage04_has_hammer
 
 	if GameState.cage04_exit_unlocked:
@@ -110,16 +115,18 @@ func _ready() -> void:
 		player.rotation = Vector3.ZERO
 
 	player.allow_flashlight = true
+	player.combat_override_asd = false
 	player.set_input_locked(false)
 	player.set_flashlight_active(false, true)
 	player.flashlight_toggled.connect(_on_flashlight_toggled)
 
-	marker_zombie.set_locked(false)
-	marker_electrical.set_locked(not GameState.cage04_zombie_completed)
+	marker_zombie.set_locked(GameState.cage04_zombie_completed, GameState.cage04_zombie_completed)
+	marker_electrical.set_locked(not GameState.cage04_zombie_completed, false)
 	marker_zombie.marker_activated.connect(_on_marker_activated)
 	marker_electrical.marker_activated.connect(_on_marker_activated)
 	retry_button.pressed.connect(_on_retry_zombie_pressed)
 
+	_set_environment_for(ActiveEnv.MAIN_CHAMBER)
 	_set_main_chamber_active(true)
 	_refresh_hud()
 	_show_welcome_banner()
@@ -185,8 +192,33 @@ func _apply_crimson_materials() -> void:
 
 	var hm_wood := ProceduralMaterials.create_cardboard_material(Color("#5A3622"), 0.04, 0.80)
 	var hm_head := ProceduralMaterials.create_brushed_metal(Color(0.72, 0.74, 0.80), 0.82, 0.30)
+	var hm_sleeve := ProceduralMaterials.create_dark_surface(Color("#26222C"), 0.25, 0.72)
+	var hm_glove := ProceduralMaterials.create_brushed_metal(Color("#482442"), 0.38, 0.52)
+	$Player/FP_Camera/HammerViewmodel/Forearm.material_override = hm_sleeve
+	$Player/FP_Camera/HammerViewmodel/HandGrip.material_override = hm_glove
 	$Player/FP_Camera/HammerViewmodel/Handle.material_override = hm_wood
 	$Player/FP_Camera/HammerViewmodel/Head.material_override = hm_head
+
+
+func _set_environment_for(env_mode: ActiveEnv) -> void:
+	if not world_env or not world_env.environment:
+		return
+	var env := world_env.environment
+	if env_mode == ActiveEnv.ZOMBIE_ARENA:
+		env.background_color = Color(0.11, 0.12, 0.17)
+		env.ambient_light_color = Color(0.78, 0.76, 0.90)
+		env.ambient_light_energy = 0.85
+		env.fog_density = 0.0045
+	elif env_mode == ActiveEnv.ELECTRICAL_ROOM:
+		env.background_color = Color(0.031, 0.024, 0.035)
+		env.ambient_light_color = Color(0.48, 0.30, 0.60)
+		env.ambient_light_energy = 0.32
+		env.fog_density = 0.008
+	else:
+		env.background_color = Color(0.0313726, 0.0235294, 0.0352941)
+		env.ambient_light_color = Color(0.45, 0.28, 0.56)
+		env.ambient_light_energy = 0.24
+		env.fog_density = 0.016
 
 
 func _setup_ceiling_lights() -> void:
@@ -415,8 +447,9 @@ func _handle_main_chamber_interact() -> bool:
 		if not GameState.cage04_has_hammer:
 			_show_notice("WOODEN BOX LOCKED", "YOU NEED A HAMMER TO SMASH THIS BOX")
 			return true
-		swing_hammer_viewmodel()
-		destructible_box.apply_hammer_strike()
+		if _is_smashing:
+			return true
+		smash_box_with_hammer()
 		return true
 	elif col == destructible_box.password_paper and destructible_box.is_destroyed:
 		GameState.cage04_password_discovered = true
@@ -438,13 +471,35 @@ func _handle_main_chamber_interact() -> bool:
 	return false
 
 
-func swing_hammer_viewmodel() -> void:
-	if not hammer_viewmodel.visible:
+func smash_box_with_hammer() -> void:
+	if _is_smashing or not hammer_viewmodel.visible:
 		return
+	_is_smashing = true
+	var rest_pos := Vector3(-0.28, -0.24, -0.44)
+	hammer_viewmodel.position = rest_pos
+
 	var tw := create_tween()
-	tw.tween_property(hammer_viewmodel, "rotation:x", 0.55, 0.08)
-	tw.tween_property(hammer_viewmodel, "rotation:x", -0.85, 0.11)
-	tw.tween_property(hammer_viewmodel, "rotation:x", 0.0, 0.16)
+	# 1. Windup raise
+	tw.tween_property(hammer_viewmodel, "rotation", _hammer_rest_rot + Vector3(deg_to_rad(36.0), deg_to_rad(-10.0), deg_to_rad(-12.0)), 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(hammer_viewmodel, "position", Vector3(-0.24, -0.14, -0.34), 0.11)
+	# 2. Fast down-swing to impact point
+	tw.tween_property(hammer_viewmodel, "rotation", _hammer_rest_rot + Vector3(deg_to_rad(-54.0), deg_to_rad(6.0), deg_to_rad(10.0)), 0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(hammer_viewmodel, "position", Vector3(-0.18, -0.28, -0.62), 0.10)
+	# 3. Impact occurs strictly at apex of swing
+	tw.tween_callback(func():
+		combat_rig.trigger_camera_shake(0.032)
+		destructible_box.apply_hammer_strike()
+	)
+	# 4. Recovery back to ready hold
+	tw.tween_property(hammer_viewmodel, "rotation", _hammer_rest_rot, 0.17).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(hammer_viewmodel, "position", rest_pos, 0.17)
+	tw.finished.connect(func():
+		_is_smashing = false
+	)
+
+
+func swing_hammer_viewmodel() -> void:
+	smash_box_with_hammer()
 
 
 func _on_box_struck(strikes: int) -> void:
@@ -537,15 +592,26 @@ func _handle_electrical_interact() -> void:
 			player.set_input_locked(true)
 			wire_panel_ui.open_panel()
 	elif col == electrical_room.hammer_pickup:
-		if electrical_room.collect_hammer():
-			GameState.cage04_has_hammer = true
-			GameState.cage04_hammer_equipped = true
-			GameState.save_progress()
-			_refresh_hud()
-			_show_notice("HAMMER ACQUIRED", "USE THE HAMMER TO SMASH THE CONCEALED WOODEN BOX")
-			get_tree().create_timer(1.2).timeout.connect(func():
-				return_from_electrical_room()
-			)
+		if electrical_room.power_restored and not electrical_room.hammer_taken:
+			var cam := player.camera as Camera3D
+			var hand_world: Vector3 = cam.global_position + (-cam.global_transform.basis.z * 0.42) + (-cam.global_transform.basis.x * 0.25) + (-cam.global_transform.basis.y * 0.18)
+			if electrical_room.collect_hammer(hand_world):
+				player.set_input_locked(true)
+
+
+func _on_electrical_hammer_collected() -> void:
+	GameState.cage04_has_hammer = true
+	GameState.cage04_hammer_equipped = true
+	GameState.save_progress()
+	hammer_viewmodel.visible = true
+	hammer_viewmodel.position = Vector3(-0.28, -0.45, -0.28)
+	var eq_tw := create_tween()
+	eq_tw.tween_property(hammer_viewmodel, "position", Vector3(-0.28, -0.24, -0.44), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_refresh_hud()
+	_show_notice("HAMMER ACQUIRED", "USE THE HAMMER TO SMASH THE CONCEALED WOODEN BOX")
+	get_tree().create_timer(0.95).timeout.connect(func():
+		return_from_electrical_room()
+	)
 
 
 func _on_wire_power_restored() -> void:
@@ -569,14 +635,18 @@ func _on_marker_activated(marker_id: String) -> void:
 		enter_zombie_arena()
 	elif marker_id == "zombie_arena" and GameState.cage04_zombie_completed:
 		_show_notice("ZOMBIE ARENA CLEARED", "PROCEED TO THE SECOND GREEN MARKER")
-	elif marker_id == "electrical_room" and not GameState.cage04_has_hammer:
-		enter_electrical_room()
-	elif marker_id == "electrical_room" and GameState.cage04_has_hammer:
-		_show_notice("HAMMER ALREADY ACQUIRED", "FIND THE CONCEALED WOODEN BOX IN CAGE 4")
+	elif marker_id == "electrical_room":
+		if not GameState.cage04_zombie_completed:
+			_show_notice("CHALLENGE LOCKED", "COMPLETE THE ZOMBIE ARENA FIRST")
+			return
+		if not GameState.cage04_has_hammer:
+			enter_electrical_room()
+		else:
+			_show_notice("HAMMER ALREADY ACQUIRED", "FIND THE CONCEALED WOODEN BOX IN CAGE 4")
 
 
 func enter_electrical_room() -> void:
-	if _is_teleporting:
+	if _is_teleporting or not GameState.cage04_zombie_completed:
 		return
 	_is_teleporting = true
 	player.set_input_locked(true)
@@ -584,12 +654,14 @@ func enter_electrical_room() -> void:
 
 	_play_teleport_flash(func():
 		active_env = ActiveEnv.ELECTRICAL_ROOM
+		_set_environment_for(ActiveEnv.ELECTRICAL_ROOM)
 		_set_main_chamber_active(false)
 		ambient_audio.stop()
 		electrical_room.set_active(true)
 		var spawn_tf: Transform3D = electrical_room.get_spawn_transform()
 		player.global_position = spawn_tf.origin
 		player.rotation = Vector3.ZERO
+		player.combat_override_asd = false
 		controls_hint.text = "WASD Move · Mouse Look · F Flashlight · E Interact with Panel/Hammer"
 		_refresh_hud()
 		_is_teleporting = false
@@ -606,10 +678,12 @@ func return_from_electrical_room() -> void:
 	_play_teleport_flash(func():
 		electrical_room.set_active(false)
 		active_env = ActiveEnv.MAIN_CHAMBER
+		_set_environment_for(ActiveEnv.MAIN_CHAMBER)
 		_set_main_chamber_active(true)
 		ambient_audio.play()
 		player.global_position = GameState.cage04_return_position
 		player.rotation = Vector3(0.0, GameState.cage04_return_rotation_y, 0.0)
+		player.combat_override_asd = false
 		hammer_viewmodel.visible = GameState.cage04_has_hammer
 		controls_hint.text = "WASD Move · Mouse Look · F Flashlight · E Interact · Esc Cursor"
 		_refresh_hud()
@@ -628,12 +702,14 @@ func enter_zombie_arena() -> void:
 
 	_play_teleport_flash(func():
 		active_env = ActiveEnv.ZOMBIE_ARENA
+		_set_environment_for(ActiveEnv.ZOMBIE_ARENA)
 		_set_main_chamber_active(false)
 		ambient_audio.stop()
 		zombie_arena.activate_arena(player)
+		player.combat_override_asd = true
 		combat_rig.set_combat_enabled(true)
 		zombies_label.visible = true
-		controls_hint.text = "WASD Move · LMB Punch (20) · RMB Kick (30) · G Heavy Kick (40) · Space Dodge · Shift Block · F Flashlight"
+		controls_hint.text = "W / Arrows Move · A Punch (20) · S Kick (30) · D Double Punch (20x2) · Space Dodge · Shift Block · F Flashlight"
 		_refresh_hud()
 		_is_teleporting = false
 		player.set_input_locked(false)
@@ -698,11 +774,14 @@ func _return_from_zombie_arena() -> void:
 	_play_teleport_flash(func():
 		zombie_arena.deactivate_arena()
 		active_env = ActiveEnv.MAIN_CHAMBER
+		_set_environment_for(ActiveEnv.MAIN_CHAMBER)
 		_set_main_chamber_active(true)
 		ambient_audio.play()
 		player.global_position = GameState.cage04_return_position
 		player.rotation = Vector3(0.0, GameState.cage04_return_rotation_y, 0.0)
-		marker_electrical.set_locked(false)
+		player.combat_override_asd = false
+		marker_zombie.set_locked(true, true)
+		marker_electrical.set_locked(false, false)
 		zombies_label.visible = false
 		controls_hint.text = "WASD Move · Mouse Look · F Flashlight · E Interact · Esc Cursor"
 		_refresh_hud()

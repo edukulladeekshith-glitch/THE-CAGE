@@ -1,33 +1,63 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://Game/Cage04/CombatRig.gd" id="1_combat_rig"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_fist"]
-size = Vector3(0.11, 0.11, 0.24)
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_forearm"]
+radius = 0.048
+height = 0.34
 
-[sub_resource type="BoxMesh" id="BoxMesh_guard"]
-size = Vector3(0.12, 0.24, 0.12)
+[sub_resource type="SphereMesh" id="SphereMesh_fist"]
+radius = 0.064
+height = 0.14
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_shin"]
+radius = 0.068
+height = 0.42
 
 [sub_resource type="BoxMesh" id="BoxMesh_boot"]
-size = Vector3(0.16, 0.13, 0.34)
+size = Vector3(0.15, 0.11, 0.28)
 
 [node name="CombatRig" type="Node3D"]
 visible = false
 script = ExtResource("1_combat_rig")
 
-[node name="RightFist" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.22, -0.34)
-cast_shadow = 0
-mesh = SubResource("BoxMesh_fist")
+[node name="RightArmPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, -0.25, -0.26)
 
-[node name="LeftGuard" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 0, 0, 1, -0.32, -0.26, -0.32)
+[node name="Forearm" type="MeshInstance3D" parent="RightArmPivot"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.14)
 cast_shadow = 0
-mesh = SubResource("BoxMesh_guard")
+mesh = SubResource("CapsuleMesh_forearm")
 
-[node name="BootKick" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0.08, -0.45, -0.22)
+[node name="Fist" type="MeshInstance3D" parent="RightArmPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.32)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_fist")
+
+[node name="LeftArmPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28, -0.25, -0.26)
+
+[node name="Forearm" type="MeshInstance3D" parent="LeftArmPivot"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.14)
+cast_shadow = 0
+mesh = SubResource("CapsuleMesh_forearm")
+
+[node name="Fist" type="MeshInstance3D" parent="LeftArmPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.32)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_fist")
+
+[node name="LegPivot" type="Node3D" parent="."]
 visible = false
+transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0.1, -0.58, -0.14)
+
+[node name="Shin" type="MeshInstance3D" parent="LegPivot"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.2)
+cast_shadow = 0
+mesh = SubResource("CapsuleMesh_shin")
+
+[node name="Boot" type="MeshInstance3D" parent="LegPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.44)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_boot")
 

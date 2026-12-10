@@ -40,10 +40,10 @@ func _ready() -> void:
 
 
 func _apply_arena_materials() -> void:
-	var ground_mat := ProceduralMaterials.create_floor_surface(Color("#1A1816"), 0.08, 0.88)
-	var wall_mat := ProceduralMaterials.create_concrete_wall(Color("#242022"), 0.05, 0.86)
-	var wreck_mat := ProceduralMaterials.create_rusted_pipe_material(Color("#382C26"), 0.55, 0.65)
-	var crate_mat := ProceduralMaterials.create_cardboard_material(Color("#3D2E22"), 0.04, 0.86)
+	var ground_mat := ProceduralMaterials.create_floor_surface(Color("#322E30"), 0.08, 0.84)
+	var wall_mat := ProceduralMaterials.create_concrete_wall(Color("#3E383F"), 0.05, 0.84)
+	var wreck_mat := ProceduralMaterials.create_rusted_pipe_material(Color("#523C34"), 0.55, 0.62)
+	var crate_mat := ProceduralMaterials.create_cardboard_material(Color("#54402E"), 0.04, 0.82)
 
 	$Ground/Mesh.material_override = ground_mat
 	for wall_name in ["Wall_N", "Wall_S", "Wall_W", "Wall_E"]:

@@ -9,6 +9,8 @@ const ProceduralAudio = preload("res://Scripts/ProceduralAudio.gd")
 var is_active: bool = false
 var power_restored: bool = false
 var hammer_taken: bool = false
+var _is_collecting_hammer: bool = false
+var _hammer_rest_pos: Vector3 = Vector3(0.0, -0.25, 0.05)
 
 @onready var spawn_point: Marker3D = $SpawnPoint
 @onready var buzz_audio: AudioStreamPlayer3D = $BuzzAudio
@@ -23,6 +25,7 @@ var hammer_taken: bool = false
 
 
 func _ready() -> void:
+	_hammer_rest_pos = hammer_pickup.position
 	_apply_materials()
 	buzz_audio.stream = ProceduralAudio.create_electrical_buzz()
 	set_active(false)
@@ -97,6 +100,10 @@ func sync_from_state(is_power_restored: bool, is_hammer_taken: bool) -> void:
 
 	var show_hammer := not hammer_taken
 	hammer_pickup.visible = show_hammer
+	hammer_pickup.position = _hammer_rest_pos
+	hammer_pickup.scale = Vector3.ONE
+	hammer_pickup.rotation = Vector3.ZERO
+	_is_collecting_hammer = false
 	hammer_collision.disabled = (not power_restored) or hammer_taken
 
 
@@ -111,13 +118,28 @@ func restore_power() -> void:
 	cabinet_unlocked.emit()
 
 
-func collect_hammer() -> bool:
-	if not power_restored or hammer_taken:
+func collect_hammer(hand_world_pos: Vector3 = Vector3.ZERO) -> bool:
+	if not power_restored or hammer_taken or _is_collecting_hammer:
 		return false
-	hammer_taken = true
-	hammer_pickup.visible = false
+	_is_collecting_hammer = true
 	hammer_collision.disabled = true
 	sfx_player.stream = ProceduralAudio.create_item_pickup()
 	sfx_player.play()
-	hammer_collected.emit()
+
+	var target_global := hand_world_pos
+	if target_global == Vector3.ZERO:
+		target_global = hammer_pickup.global_position + Vector3(0.0, 0.38, 0.65)
+
+	var lift_pos: Vector3 = hammer_pickup.global_position + Vector3(0.0, 0.24, 0.22)
+	var tw := create_tween()
+	tw.tween_property(hammer_pickup, "global_position", lift_pos, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(hammer_pickup, "rotation", Vector3(deg_to_rad(-28.0), deg_to_rad(35.0), 0.0), 0.16)
+	tw.tween_property(hammer_pickup, "global_position", target_global, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(hammer_pickup, "scale", Vector3(0.45, 0.45, 0.45), 0.26)
+	tw.tween_callback(func():
+		hammer_taken = true
+		_is_collecting_hammer = false
+		hammer_pickup.visible = false
+		hammer_collected.emit()
+	)
 	return true

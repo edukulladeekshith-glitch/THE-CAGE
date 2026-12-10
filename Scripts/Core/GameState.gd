@@ -66,7 +66,6 @@ func ensure_input_actions() -> void:
 	_ensure_key_action("move_right", [KEY_D, KEY_RIGHT])
 	_ensure_key_action("interact", [KEY_E])
 	_ensure_key_action("toggle_flashlight", [KEY_F])
-	_ensure_key_action("heavy_kick", [KEY_G])
 	_ensure_key_action("dodge", [KEY_SPACE])
 	_ensure_key_action("block", [KEY_SHIFT])
 

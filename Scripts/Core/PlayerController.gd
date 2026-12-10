@@ -8,6 +8,7 @@ const ProceduralMaterials = preload("res://Scripts/ProceduralMaterials.gd")
 @export var move_speed: float = 4.8
 @export var mouse_sensitivity: float = 0.0025
 @export var allow_flashlight: bool = true
+@export var combat_override_asd: bool = false
 
 var camera_pitch: float = 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
@@ -144,7 +145,23 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+	var input_vec := Vector2.ZERO
+	if combat_override_asd:
+		var fwd := 0.0
+		var side := 0.0
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			fwd -= 1.0
+		if Input.is_key_pressed(KEY_DOWN):
+			fwd += 1.0
+		if Input.is_key_pressed(KEY_LEFT):
+			side -= 1.0
+		if Input.is_key_pressed(KEY_RIGHT):
+			side += 1.0
+		input_vec = Vector2(side, fwd)
+		if input_vec.length() > 1.0:
+			input_vec = input_vec.normalized()
+	else:
+		input_vec = Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var direction := global_transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)
 	direction.y = 0.0
 	if direction.length() > 0.0:
