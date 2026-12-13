@@ -709,7 +709,7 @@ offset_bottom = -16.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.6, 0.68, 0.76, 0.72)
 theme_override_font_sizes/font_size = 12
-text = "WASD Move   ·   Mouse Look   ·   F Flashlight   ·   E Interact   ·   Esc Cursor"
+text = "WASD Move   ·   Mouse Look   ·   F Flashlight   ·   C Camera   ·   E Interact   ·   Esc Cursor"
 
 [node name="CoinHUD" parent="UI/HUD" instance=ExtResource("7_coin_hud")]
 layout_mode = 1

@@ -54,9 +54,7 @@ func _apply_materials() -> void:
 	$MetalCabinet/BottomPlate.material_override = cabinet_mat
 	$MetalCabinet/DoorPivot/DoorMesh.material_override = cabinet_mat
 
-	var handle_mat := ProceduralMaterials.create_cardboard_material(Color("#5A3622"), 0.04, 0.80)
-	$MetalCabinet/HammerPickup/Visual/Handle.material_override = handle_mat
-	$MetalCabinet/HammerPickup/Visual/Head.material_override = ProceduralMaterials.create_brushed_metal(Color(0.72, 0.74, 0.80), 0.82, 0.30)
+	# Materials for claw_hammer.glb come from imported GLB PBR surfaces
 
 
 func set_active(enabled: bool) -> void:

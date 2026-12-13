@@ -1,7 +1,8 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://UI/CompletionRewardOverlay.gd" id="1_comp_overlay"]
 [ext_resource type="PackedScene" path="res://UI/ConfirmDialog.tscn" id="2_confirm_dlg"]
+[ext_resource type="Script" path="res://UI/NewGameButton.gd" id="3_new_game_btn"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reward_box"]
 content_margin_left = 18.0
@@ -169,6 +170,7 @@ alignment = 1
 [node name="Replay_Button" type="Button" parent="CenterBox/ActionButtons"]
 custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
+focus_mode = 0
 theme_override_colors/font_color = Color(0.86, 0.92, 0.98, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secondary")
@@ -179,6 +181,7 @@ text = "REPLAY"
 [node name="Claim_Button" type="Button" parent="CenterBox/ActionButtons"]
 custom_minimum_size = Vector2(180, 44)
 layout_mode = 2
+focus_mode = 0
 theme_override_colors/font_color = Color(1, 0.97, 0.88, 1)
 theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_claim")
@@ -190,6 +193,7 @@ text = "CLAIM REWARD"
 visible = false
 custom_minimum_size = Vector2(220, 44)
 layout_mode = 2
+focus_mode = 0
 theme_override_colors/font_color = Color(0.95, 0.99, 1, 1)
 theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_primary")
@@ -197,7 +201,23 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_btn_primary")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_primary")
 text = "CONTINUE TO CAGE 02"
 
+[node name="NewGame_Button" type="Button" parent="CenterBox/ActionButtons"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.92, 0.78, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secondary")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_secondary")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_secondary")
+text = "NEW GAME"
+script = ExtResource("3_new_game_btn")
+confirm_dialog_path = NodePath("../../../NewGame_Confirm_Dialog")
+
 [node name="Confirm_Dialog" parent="." instance=ExtResource("2_confirm_dlg")]
+visible = false
+
+[node name="NewGame_Confirm_Dialog" parent="." instance=ExtResource("2_confirm_dlg")]
 visible = false
 
 [node name="ClaimSound" type="AudioStreamPlayer" parent="."]

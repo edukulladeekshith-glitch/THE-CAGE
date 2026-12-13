@@ -4,6 +4,7 @@ signal lighting_phase_changed(lights_on: bool, elapsed_seconds: float)
 
 const ProceduralMaterials = preload("res://Scripts/ProceduralMaterials.gd")
 const ProceduralAudio = preload("res://Scripts/ProceduralAudio.gd")
+const Cage03Env = preload("res://Game/Cage03/Cage03Environment.gd")
 
 const LIGHTS_ON_DURATION: float = 5.0
 const LIGHTS_OFF_DURATION: float = 2.0
@@ -49,6 +50,10 @@ var _wet_patch_mat: StandardMaterial3D
 var _puddle_mat: StandardMaterial3D
 var _stain_mat: StandardMaterial3D
 var _debris_mat: StandardMaterial3D
+var _grease_mat: StandardMaterial3D
+var _cobweb_mat: StandardMaterial3D
+var _dust_particles: GPUParticles3D
+var _env_mats: Dictionary = {}
 
 # Decay nodes (created at runtime)
 var _ceiling_pipes: Array[MeshInstance3D] = []
@@ -123,6 +128,7 @@ func _ready() -> void:
 	clue_ui.clue_text = "Not everything is visible at once. Read the symbol sequence beside the exit while the lights are ON, then check the dark walls during each 2-second blackout to match each symbol to its digit."
 
 	status_label.text = "OBJECTIVE: OBSERVE LIGHT CYCLE  ·  UNLOCK SOUTH EXIT"
+	GameState.current_cage = 3
 
 	keypad_area.body_entered.connect(_on_keypad_body_entered)
 	keypad_area.body_exited.connect(_on_keypad_body_exited)
@@ -137,336 +143,48 @@ func _ready() -> void:
 
 	call_deferred("_place_random_floor_clue")
 	set_lighting_phase(true)
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	GameState.configure_mobile_controls({
+		"cage": 3,
+		"gameplay_active": true,
+		"interact_visible": true,
+		"interact_label": "USE",
+		"interact_highlighted": false,
+		"flashlight_visible": true,
+		"flashlight_on": false,
+		"combat_visible": false,
+		"custom_actions": [],
+	})
+	if not GameState.mobile_action_triggered.is_connected(_on_mobile_action_triggered):
+		GameState.mobile_action_triggered.connect(_on_mobile_action_triggered)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if GameState.is_mobile_controls_active() else Input.MOUSE_MODE_CAPTURED)
 
 
 func _apply_cage03_materials() -> void:
-	# Abandoned underground industrial theme (damp grime-stained light-blue/slate concrete + corroded steel)
-	var floor_mat := ProceduralMaterials.create_floor_surface(Color("#5C7082"), 0.22, 0.54)
-	var wall_mat := ProceduralMaterials.create_concrete_wall(Color("#7B92A6"), 0.06, 0.86)
-	var ceiling_mat := ProceduralMaterials.create_concrete_wall(Color("#64798C"), 0.06, 0.88)
-	var pillar_mat := ProceduralMaterials.create_brushed_metal(Color("#365B82"), 0.62, 0.44)
-	var furniture_mat := ProceduralMaterials.create_brushed_metal(Color("#4E6E92"), 0.48, 0.52)
-	var door_mat := ProceduralMaterials.create_brushed_metal(Color("#496D91"), 0.68, 0.38)
-	var slate_mat := ProceduralMaterials.create_brushed_metal(Color("#1A222C"), 0.72, 0.42)
-
-	$Chamber/Floor/FloorMesh.material_override = floor_mat
-	$Chamber/Ceiling.material_override = ceiling_mat
-	for wall_name in ["NorthWall", "WestWall", "EastWall", "SouthWall_Left", "SouthWall_Right", "SouthWall_Top"]:
-		(get_node("Chamber/%s/Mesh" % wall_name) as MeshInstance3D).material_override = wall_mat
-
-	_accent_trim_mat = ProceduralMaterials.create_emissive_trim(Color("#38BDF8"), 1.1)
-	for child in $Chamber/Pillars.get_children():
-		if child is MeshInstance3D:
-			if child.name.begins_with("Strip_"):
-				child.material_override = _accent_trim_mat
-			else:
-				child.material_override = pillar_mat
-
-	_ceiling_strip_mat = ProceduralMaterials.create_emissive_trim(Color("#E0F4FF"), 2.2)
-	$Chamber/CeilingLightDiffuser.material_override = _ceiling_strip_mat
-
-	for item in $Furniture.get_children():
-		for sub in item.get_children():
-			if sub is MeshInstance3D:
-				sub.material_override = furniture_mat
-
-	$Chamber/DoorFrame/Jamb_Left.material_override = pillar_mat
-	$Chamber/DoorFrame/Jamb_Right.material_override = pillar_mat
-	$Chamber/DoorFrame/Header.material_override = pillar_mat
-	$Chamber/AirlockCorridor/Airlock_Left/Mesh.material_override = wall_mat
-	$Chamber/AirlockCorridor/Airlock_Right/Mesh.material_override = wall_mat
-	$Chamber/AirlockCorridor/Airlock_Back/Mesh.material_override = wall_mat
-	$Chamber/AirlockCorridor/Airlock_Ceiling.material_override = ceiling_mat
-
-	left_door.material_override = door_mat
-	right_door.material_override = door_mat
-
-	_door_strip_mat = ProceduralMaterials.create_emissive_trim(Color("#E74C3C"), 1.5)
-	$Door/LeftDoor/LeftDoor_Strip.material_override = _door_strip_mat
-	$Door/RightDoor/RightDoor_Strip.material_override = _door_strip_mat
-	door_status_bar.material_override = _door_strip_mat
-
-	_keypad_led_mat = ProceduralMaterials.create_emissive_trim(Color("#E74C3C"), 1.8)
-	keypad_led.material_override = _keypad_led_mat
-	$KeypadUnit/KeypadBody.material_override = pillar_mat
-	$FloorClue/SlateMesh.material_override = slate_mat
-
-	_plaque_board_mat = ProceduralMaterials.create_paper_surface(Color("#E8F3FC"), 0.78)
-	plaque_board.material_override = _plaque_board_mat
-
-	_clue_glint_mat = StandardMaterial3D.new()
-	_clue_glint_mat.albedo_color = Color("#38BDF8")
-	_clue_glint_mat.emission_enabled = true
-	_clue_glint_mat.emission = Color("#38BDF8")
-	_clue_glint_mat.emission_energy_multiplier = 0.65
-	floor_clue_glint.material_override = _clue_glint_mat
+	_env_mats = Cage03Env.apply_materials(self)
+	_accent_trim_mat = _env_mats.get("accent_trim_mat")
+	_ceiling_strip_mat = _env_mats.get("ceiling_strip_mat")
+	_door_strip_mat = _env_mats.get("door_strip_mat")
+	_keypad_led_mat = _env_mats.get("keypad_led_mat")
+	_plaque_board_mat = _env_mats.get("plaque_board_mat")
+	_clue_glint_mat = _env_mats.get("clue_glint_mat")
 
 
 func _build_industrial_decay() -> void:
-	_pipe_mat = ProceduralMaterials.create_rusted_pipe_material(Color("#5E4132"), 0.58, 0.54)
-	var dark_iron_mat := ProceduralMaterials.create_rusted_pipe_material(Color("#38363A"), 0.65, 0.48)
-	_wet_patch_mat = ProceduralMaterials.create_wet_concrete_material(Color("#2D3D4A"), 0.14, 0.30)
-	_puddle_mat = ProceduralMaterials.create_puddle_material(Color("#1A2A35"))
-	_stain_mat = ProceduralMaterials.create_stain_material(Color("#263038"))
-	var mould_stain_mat := ProceduralMaterials.create_stain_material(Color("#243326"))
-	_debris_mat = ProceduralMaterials.create_cardboard_material(Color("#6E5942"), 0.02, 0.88)
-
-	var pipes_root := Node3D.new()
-	pipes_root.name = "PipesAndDecay"
-	add_child(pipes_root)
-
-	# ===== CEILING CYLINDRICAL DRAINAGE NETWORK =====
-	_add_pipe(pipes_root, "CeilingPipe_North", Vector3(0.0, 2.86, -2.8), Vector3(8.0, 0.16, 0.16), _pipe_mat)
-	_add_pipe(pipes_root, "CeilingPipe_Mid", Vector3(0.0, 2.92, 0.25), Vector3(8.0, 0.12, 0.12), dark_iron_mat)
-	_add_pipe(pipes_root, "CeilingPipe_South", Vector3(0.0, 2.86, 2.2), Vector3(8.0, 0.15, 0.15), _pipe_mat)
-	_add_pipe(pipes_root, "CeilingPipe_CrossW", Vector3(-2.6, 2.84, -0.3), Vector3(0.13, 0.13, 5.2), _pipe_mat)
-	_add_pipe(pipes_root, "CeilingPipe_CrossE", Vector3(2.6, 2.84, -0.3), Vector3(0.13, 0.13, 5.2), dark_iron_mat)
-
-	# Flanged collars & brackets along ceiling runs
-	for bx in [-3.2, -1.6, 0.0, 1.6, 3.2]:
-		_add_pipe(pipes_root, "CeilingBracketN_%s" % str(bx), Vector3(bx, 2.97, -2.8), Vector3(0.09, 0.22, 0.09), dark_iron_mat, true)
-		_add_pipe(pipes_root, "CeilingBracketS_%s" % str(bx), Vector3(bx, 2.97, 2.2), Vector3(0.09, 0.22, 0.09), dark_iron_mat, true)
-
-	# ===== WALL DRAINAGE PIPES (positioned clear of HiddenMarkings, Poster, Plaque & Keypad) =====
-	_add_pipe(pipes_root, "NorthWallPipe_L", Vector3(-3.35, 1.48, -3.90), Vector3(0.14, 2.96, 0.14), _pipe_mat)
-	_add_pipe(pipes_root, "NorthWallPipe_R", Vector3(3.35, 1.48, -3.90), Vector3(0.14, 2.96, 0.14), dark_iron_mat)
-	_add_pipe(pipes_root, "NorthWallPipe_Top", Vector3(0.0, 2.66, -3.90), Vector3(6.8, 0.12, 0.12), _pipe_mat)
-
-	_add_pipe(pipes_root, "WestWallPipe_N", Vector3(-3.90, 1.48, -2.65), Vector3(0.15, 2.96, 0.15), _pipe_mat)
-	_add_pipe(pipes_root, "WestWallPipe_S", Vector3(-3.90, 1.48, 2.25), Vector3(0.13, 2.96, 0.13), dark_iron_mat)
-	_add_pipe(pipes_root, "WestWallPipe_High", Vector3(-3.90, 2.58, -0.2), Vector3(0.12, 0.12, 5.2), _pipe_mat)
-
-	_add_pipe(pipes_root, "EastWallPipe_N", Vector3(3.90, 1.48, -2.45), Vector3(0.14, 2.96, 0.14), dark_iron_mat)
-	_add_pipe(pipes_root, "EastWallPipe_S", Vector3(3.90, 1.48, 1.75), Vector3(0.16, 2.96, 0.16), _pipe_mat)
-	_add_pipe(pipes_root, "EastWallPipe_High", Vector3(3.90, 2.40, -0.35), Vector3(0.13, 0.13, 4.4), _pipe_mat)
-
-	_add_pipe(pipes_root, "SouthWallPipe_W", Vector3(-3.45, 1.48, 3.90), Vector3(0.13, 2.96, 0.13), dark_iron_mat)
-	_add_pipe(pipes_root, "SouthWallPipe_E", Vector3(3.45, 1.48, 3.90), Vector3(0.13, 2.96, 0.13), _pipe_mat)
-
-	# Flanged leak joints & rusted valve wheels
-	_add_pipe(pipes_root, "LeakJoint_1", Vector3(2.2, 2.86, -2.8), Vector3(0.28, 0.24, 0.24), dark_iron_mat)
-	_add_pipe(pipes_root, "LeakJoint_2", Vector3(-1.8, 2.86, 2.2), Vector3(0.28, 0.24, 0.24), dark_iron_mat)
-	_add_pipe(pipes_root, "LeakJoint_3", Vector3(3.84, 2.40, 0.65), Vector3(0.22, 0.22, 0.30), dark_iron_mat)
-	_add_pipe(pipes_root, "LeakJoint_4", Vector3(-3.84, 2.58, -1.8), Vector3(0.22, 0.22, 0.30), dark_iron_mat)
-
-	var valve_e := _add_pipe(pipes_root, "ValveWheel_E", Vector3(3.75, 1.48, 1.75), Vector3(0.05, 0.32, 0.32), _pipe_mat)
-	valve_e.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-	var valve_w := _add_pipe(pipes_root, "ValveWheel_W", Vector3(-3.75, 1.42, 2.25), Vector3(0.05, 0.28, 0.28), _pipe_mat)
-	valve_w.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-
-	# ===== 4 WATER LEAKS (drip emitters, organic wet patches, shiny oil puddles) =====
-	_drip_particles_left = _make_drip_particles(pipes_root, "DripParticles_1", Vector3(2.2, 2.75, -2.8))
-	_drip_particles_right = _make_drip_particles(pipes_root, "DripParticles_2", Vector3(-1.8, 2.75, 2.2))
-	var drip_3 := _make_drip_particles(pipes_root, "DripParticles_3", Vector3(3.72, 2.30, 0.65))
-	var drip_4 := _make_drip_particles(pipes_root, "DripParticles_4", Vector3(-3.72, 2.48, -1.8))
-	_drip_emitters = [_drip_particles_left, _drip_particles_right, drip_3, drip_4]
-
-	var leak_floor_pts: Array[Vector3] = [
-		Vector3(2.2, 0.011, -2.8),
-		Vector3(-1.8, 0.011, 2.2),
-		Vector3(3.45, 0.011, 0.65),
-		Vector3(-3.45, 0.011, -1.8),
-	]
-	var puddle_radii := [0.95, 0.85, 0.72, 0.78]
-	for idx in range(leak_floor_pts.size()):
-		var pt: Vector3 = leak_floor_pts[idx]
-		var r: float = puddle_radii[idx]
-		_add_wet_patch(pipes_root, Vector3(pt.x, 0.005, pt.z), r * 1.45)
-		_puddles.append(_add_puddle(pipes_root, pt, r))
-
-	# ===== OIL, GRIME & MOULD WALL STAINS (avoiding HiddenMarkings & Poster/Plaque) =====
-	_stains = [
-		_add_stain_plane(pipes_root, Vector3(-3.35, 1.55, -3.88), Vector2(1.05, 2.8), Vector3(0.0, 0.0, 0.0), _stain_mat),
-		_add_stain_plane(pipes_root, Vector3(3.35, 1.55, -3.88), Vector2(1.05, 2.8), Vector3(0.0, 0.0, 0.0), mould_stain_mat),
-		_add_stain_plane(pipes_root, Vector3(0.2, 1.45, -3.88), Vector2(1.4, 2.5), Vector3(0.0, 0.0, 0.0), _stain_mat),
-		_add_stain_plane(pipes_root, Vector3(3.88, 1.45, 0.85), Vector2(1.3, 2.6), Vector3(0.0, -90.0, 0.0), _stain_mat),
-		_add_stain_plane(pipes_root, Vector3(3.88, 1.35, -2.45), Vector2(1.1, 2.4), Vector3(0.0, -90.0, 0.0), mould_stain_mat),
-		_add_stain_plane(pipes_root, Vector3(-3.88, 1.45, -2.35), Vector2(1.2, 2.6), Vector3(0.0, 90.0, 0.0), _stain_mat),
-		_add_stain_plane(pipes_root, Vector3(-3.88, 1.35, 2.25), Vector2(1.1, 2.5), Vector3(0.0, 90.0, 0.0), mould_stain_mat),
-		_add_stain_plane(pipes_root, Vector3(3.35, 1.35, 3.88), Vector2(1.0, 2.4), Vector3(0.0, 180.0, 0.0), _stain_mat),
-	]
-
-	# ===== ABANDONED INDUSTRIAL DEBRIS & FLOOR CLUTTER =====
-	_add_debris_prop(pipes_root, "PaperSheet_1", Vector3(-2.3, 0.012, -1.3), Vector3(0.42, 0.005, 0.3), _debris_mat, 18.0)
-	_add_debris_prop(pipes_root, "PaperSheet_2", Vector3(2.5, 0.012, 2.7), Vector3(0.38, 0.005, 0.28), _debris_mat, -34.0)
-	_add_debris_prop(pipes_root, "PaperSheet_3", Vector3(-0.7, 0.012, 3.15), Vector3(0.4, 0.005, 0.32), _debris_mat, 42.0)
-
-	_add_debris_prop(pipes_root, "CardboardBox_1", Vector3(-3.45, 0.18, -3.35), Vector3(0.5, 0.36, 0.5), _debris_mat, 14.0)
-	_add_debris_prop(pipes_root, "CardboardBox_2", Vector3(-3.42, 0.5, -3.35), Vector3(0.34, 0.28, 0.34), _debris_mat, -22.0)
-	_add_debris_prop(pipes_root, "RubblePlate_NW", Vector3(-3.3, 0.025, -3.3), Vector3(0.95, 0.05, 0.8), dark_iron_mat, 12.0)
-	_add_debris_prop(pipes_root, "RubblePlate_SE", Vector3(3.25, 0.025, 2.65), Vector3(0.9, 0.05, 0.95), dark_iron_mat, -19.0)
-	_add_debris_prop(pipes_root, "FallenPipe_SW", Vector3(-2.95, 0.05, 2.95), Vector3(0.10, 0.10, 1.15), _pipe_mat, 38.0)
-	_add_debris_prop(pipes_root, "OilDrum_SE", Vector3(3.32, 0.28, 2.95), Vector3(0.34, 0.56, 0.34), _pipe_mat, 0.0)
-	_add_debris_prop(pipes_root, "Can_1", Vector3(-2.9, 0.06, 1.9), Vector3(0.09, 0.12, 0.09), dark_iron_mat, 0.0)
-	_add_debris_prop(pipes_root, "Can_2", Vector3(3.15, 0.06, -1.65), Vector3(0.09, 0.12, 0.09), _pipe_mat, 0.0)
-	_add_debris_prop(pipes_root, "ConcreteChunk_1", Vector3(1.15, 0.045, -3.45), Vector3(0.18, 0.09, 0.16), _wet_patch_mat, 25.0)
-	_add_debris_prop(pipes_root, "ConcreteChunk_2", Vector3(-0.95, 0.04, 1.65), Vector3(0.16, 0.08, 0.15), _wet_patch_mat, -40.0)
-
-	var panel_1 := _add_debris_prop(pipes_root, "BrokenPanel_1", Vector3(-3.78, 0.35, 0.85), Vector3(0.04, 0.7, 0.55), dark_iron_mat, 78.0)
-	panel_1.rotation.x = deg_to_rad(-18.0)
-
-
-func _add_pipe(parent: Node, pipe_name: String, pos: Vector3, size: Vector3, mat: Material, is_box_bracket: bool = false) -> MeshInstance3D:
-	var mesh_inst := MeshInstance3D.new()
-	mesh_inst.name = pipe_name
-	var rot_deg := Vector3.ZERO
-	if is_box_bracket:
-		var box := BoxMesh.new()
-		box.size = size
-		mesh_inst.mesh = box
-	else:
-		var cyl := CylinderMesh.new()
-		cyl.radial_segments = 12
-		if size.x >= size.y and size.x >= size.z and size.x > size.y * 1.4:
-			var r := maxf(size.y, size.z) * 0.5
-			cyl.top_radius = r
-			cyl.bottom_radius = r
-			cyl.height = size.x
-			rot_deg = Vector3(0.0, 0.0, 90.0)
-		elif size.z >= size.y and size.z >= size.x and size.z > size.y * 1.4:
-			var r2 := maxf(size.x, size.y) * 0.5
-			cyl.top_radius = r2
-			cyl.bottom_radius = r2
-			cyl.height = size.z
-			rot_deg = Vector3(90.0, 0.0, 0.0)
-		else:
-			var r3 := maxf(size.x, size.z) * 0.5
-			cyl.top_radius = r3
-			cyl.bottom_radius = r3
-			cyl.height = size.y
-		mesh_inst.mesh = cyl
-
-	mesh_inst.material_override = mat
-	parent.add_child(mesh_inst)
-	mesh_inst.global_position = pos
-	mesh_inst.rotation_degrees = rot_deg
-	return mesh_inst
-
-
-func _make_drip_particles(parent: Node, particle_name: String, pos: Vector3) -> GPUParticles3D:
-	var particles := GPUParticles3D.new()
-	particles.name = particle_name
-	particles.amount = 10
-	particles.lifetime = 0.85
-	particles.one_shot = false
-	particles.emitting = true
-
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
-	process.direction = Vector3(0, -1, 0)
-	process.spread = 2.0
-	process.initial_velocity_min = 0.08
-	process.initial_velocity_max = 0.22
-	process.gravity = Vector3(0, -9.8, 0)
-	process.scale_min = 0.35
-	process.scale_max = 0.65
-
-	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
-	grad.colors = PackedColorArray([
-		Color(0.55, 0.80, 0.96, 0.0),
-		Color(0.65, 0.88, 1.0, 0.85),
-		Color(0.65, 0.88, 1.0, 0.85),
-		Color(0.55, 0.80, 0.96, 0.0)
-	])
-	var grad_tex := GradientTexture1D.new()
-	grad_tex.gradient = grad
-	process.color_ramp = grad_tex
-	particles.process_material = process
-
-	var quad := QuadMesh.new()
-	var quad_mat := StandardMaterial3D.new()
-	quad_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	quad_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	quad_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	quad_mat.vertex_color_use_as_albedo = true
-	quad.material = quad_mat
-	quad.size = Vector2(0.012, 0.065)
-	particles.draw_pass_1 = quad
-
-	parent.add_child(particles)
-	particles.global_position = pos
-	return particles
-
-
-func _add_puddle(parent: Node, pos: Vector3, radius: float) -> MeshInstance3D:
-	var mesh_inst := MeshInstance3D.new()
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2(radius * 2.0, radius * 2.0)
-	mesh_inst.mesh = mesh
-	mesh_inst.material_override = _puddle_mat
-	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mesh_inst)
-	mesh_inst.global_position = pos
-	mesh_inst.rotation_degrees = Vector3(-90.0, randf_range(0.0, 360.0), 0.0)
-	return mesh_inst
-
-
-func _add_wet_patch(parent: Node, pos: Vector3, radius: float) -> MeshInstance3D:
-	var mesh_inst := MeshInstance3D.new()
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2(radius * 2.0, radius * 2.0)
-	mesh_inst.mesh = mesh
-	mesh_inst.material_override = _wet_patch_mat
-	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mesh_inst)
-	mesh_inst.global_position = pos
-	mesh_inst.rotation_degrees = Vector3(-90.0, randf_range(0.0, 360.0), 0.0)
-	return mesh_inst
-
-
-func _add_stain_plane(parent: Node, pos: Vector3, size: Vector2, rotation_deg: Vector3, stain_material: Material = null) -> MeshInstance3D:
-	var mesh_inst := MeshInstance3D.new()
-	var mesh := QuadMesh.new()
-	mesh.size = size
-	mesh_inst.mesh = mesh
-	mesh_inst.material_override = stain_material if stain_material != null else _stain_mat
-	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mesh_inst)
-	mesh_inst.global_position = pos
-	mesh_inst.rotation_degrees = rotation_deg
-	return mesh_inst
-
-
-func _add_debris_prop(parent: Node, prop_name: String, pos: Vector3, size: Vector3, mat: Material, rot_y_deg: float) -> MeshInstance3D:
-	var mesh_inst := MeshInstance3D.new()
-	var mesh: Mesh
-	if size.x == size.y and size.y == size.z and size.x < 0.15:
-		var sphere := SphereMesh.new()
-		sphere.radius = size.x * 0.5
-		sphere.height = size.x
-		sphere.radial_segments = 8
-		sphere.rings = 6
-		mesh = sphere
-	elif size.x == size.z and size.y > size.x * 1.2 and size.x < 0.45:
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = size.x * 0.5
-		cyl.bottom_radius = size.x * 0.5
-		cyl.height = size.y
-		cyl.radial_segments = 10
-		mesh = cyl
-	else:
-		var box := BoxMesh.new()
-		box.size = size
-		mesh = box
-
-	mesh_inst.mesh = mesh
-	mesh_inst.material_override = mat
-	mesh_inst.name = prop_name
-	parent.add_child(mesh_inst)
-	mesh_inst.global_position = pos
-	mesh_inst.rotation_degrees.y = rot_y_deg
-	_debris_props.append(mesh_inst)
-	return mesh_inst
+	var built: Dictionary = Cage03Env.build_interior(self, _env_mats)
+	_drip_emitters = built.get("drip_emitters", [])
+	if _drip_emitters.size() >= 2:
+		_drip_particles_left = _drip_emitters[0]
+		_drip_particles_right = _drip_emitters[1]
+	_dust_particles = built.get("dust_particles")
+	_puddle_mat = built.get("puddle_mat")
 
 
 func _update_decay_visibility(lights_on: bool) -> void:
-	var particle_alpha := 0.25 if not lights_on else 0.9
 	for emitter in _drip_emitters:
 		if is_instance_valid(emitter):
-			emitter.modulate = Color(1, 1, 1, particle_alpha)
-
+			emitter.visible = lights_on
+	if _dust_particles and is_instance_valid(_dust_particles):
+		_dust_particles.visible = lights_on
 	if _puddle_mat:
 		_puddle_mat.emission_enabled = false
 
@@ -544,6 +262,7 @@ func set_lighting_phase(lights_on: bool) -> void:
 			info_row_phase_label.text = "LIGHTS: OFF (2s)"
 			info_row_phase_label.add_theme_color_override("font_color", Color(0.42, 0.72, 0.9))
 
+	_update_decay_visibility(lights_on)
 	lighting_phase_changed.emit(lights_on, _cycle_elapsed)
 
 
@@ -558,13 +277,16 @@ func _process(delta: float) -> void:
 
 	if cage_completed or keypad_ui.visible or clue_ui.visible:
 		interact_prompt.visible = false
+		GameState.set_mobile_gameplay_active(false)
 		return
 
+	GameState.set_mobile_gameplay_active(true)
 	var target := _get_current_interact_target()
 	if target == "keypad":
 		interact_prompt.visible = true
 		prompt_label.text = "[ E ]  USE EXIT TERMINAL"
 		reticle.modulate = Color(0.42, 0.85, 1.0, 1.0)
+		GameState.set_mobile_interact_state(true, "KEYPAD", true)
 	elif target == "clue":
 		interact_prompt.visible = true
 		if GameState.is_clue_purchased(3):
@@ -572,9 +294,11 @@ func _process(delta: float) -> void:
 		else:
 			prompt_label.text = "[ E ]  INSPECT OPTIONAL CLUE"
 		reticle.modulate = Color(0.42, 0.85, 1.0, 1.0)
+		GameState.set_mobile_interact_state(true, "CLUE", true)
 	else:
 		interact_prompt.visible = false
 		reticle.modulate = Color(0.65, 0.84, 0.96, 0.6)
+		GameState.set_mobile_interact_state(true, "USE", false)
 
 
 func _place_random_floor_clue(rng: RandomNumberGenerator = null) -> void:
@@ -623,18 +347,31 @@ func is_floor_position_clear(pos: Vector3) -> bool:
 	return true
 
 
+func _trigger_interact() -> bool:
+	if cage_completed or keypad_ui.visible or clue_ui.visible:
+		return false
+	var target := _get_current_interact_target()
+	if target == "keypad":
+		open_keypad_modal()
+		return true
+	elif target == "clue":
+		open_clue_modal()
+		return true
+	return false
+
+
+func _on_mobile_action_triggered(action_name: String) -> void:
+	if action_name == "interact":
+		_trigger_interact()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if cage_completed or keypad_ui.visible or clue_ui.visible:
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.is_action_pressed("interact"):
-			var target := _get_current_interact_target()
-			if target == "keypad":
-				open_keypad_modal()
-				get_viewport().set_input_as_handled()
-			elif target == "clue":
-				open_clue_modal()
+			if _trigger_interact():
 				get_viewport().set_input_as_handled()
 
 
@@ -675,7 +412,8 @@ func _on_modal_closed() -> void:
 	if cage_completed:
 		return
 	player.set_input_locked(false)
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	GameState.set_mobile_gameplay_active(true)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if GameState.is_mobile_controls_active() else Input.MOUSE_MODE_CAPTURED)
 
 
 func _on_player_flashlight_toggled(is_active: bool) -> void:
@@ -692,7 +430,8 @@ func _on_keypad_code_accepted() -> void:
 		return
 	is_door_unlocked = true
 	player.set_input_locked(false)
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	GameState.set_mobile_gameplay_active(true)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if GameState.is_mobile_controls_active() else Input.MOUSE_MODE_CAPTURED)
 	status_label.text = "DOOR UNLOCKED  //  PROCEED THROUGH SOUTH EXIT"
 
 	var tween := create_tween()
@@ -732,7 +471,9 @@ func _on_clue_body_exited(body: Node3D) -> void:
 func _on_exit_zone_entered(body: Node3D) -> void:
 	if body == player and is_door_unlocked and not cage_completed:
 		cage_completed = true
+		exit_zone.set_deferred("monitoring", false)
 		player.set_input_locked(true)
+		GameState.set_mobile_gameplay_active(false)
 		interact_prompt.visible = false
 		$UI/HUD/HeaderPanel.visible = false
 		$UI/HUD/Controls_Hint.visible = false
@@ -744,4 +485,4 @@ func _on_exit_zone_entered(body: Node3D) -> void:
 		cine.set_trans(Tween.TRANS_CUBIC)
 		cine.tween_property(ambient_audio, "volume_db", -24.0, 0.9)
 
-		completion_overlay.show_completion(3, GameState.CAGE03_SCENE, "", "ALL THREE CAGES COMPLETED")
+		completion_overlay.show_completion(3, GameState.CAGE03_SCENE, GameState.CAGE04_SCENE)

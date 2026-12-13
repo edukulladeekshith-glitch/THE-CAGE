@@ -36,6 +36,9 @@ var _current_attack_type: String = ""
 var _attack_elapsed: float = 0.0
 var _attack_duration: float = 0.34
 var _idle_phase: float = 0.0
+var _punch_combo_step: int = 0
+var _kick_combo_step: int = 0
+var _last_attack_msec: int = -10000
 var _player: CharacterBody3D = null
 var _arena_enemies: Array[Node] = []
 var _shake_strength: float = 0.0
@@ -53,6 +56,8 @@ var _target_leg_rot: Vector3 = Vector3.ZERO
 @onready var hit_sound: AudioStreamPlayer = $HitSound
 @onready var heavy_hit_sound: AudioStreamPlayer = $HeavyHitSound
 @onready var swing_sound: AudioStreamPlayer = $SwingSound
+var _dodge_sound: AudioStreamPlayer
+var _block_sound: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -69,8 +74,37 @@ func _ready() -> void:
 	$LegPivot/Shin.material_override = sleeve_mat
 	$LegPivot/Boot.material_override = glove_mat
 
-	leg_pivot.visible = false
+	visible = false
+	_dodge_sound = AudioStreamPlayer.new()
+	_dodge_sound.stream = ProceduralAudio.create_dodge_whoosh()
+	_dodge_sound.volume_db = -5.0
+	add_child(_dodge_sound)
+	_block_sound = AudioStreamPlayer.new()
+	_block_sound.stream = ProceduralAudio.create_block_impact()
+	_block_sound.volume_db = -4.0
+	add_child(_block_sound)
+	if right_arm:
+		right_arm.visible = false
+	if left_arm:
+		left_arm.visible = false
+	if leg_pivot:
+		leg_pivot.visible = false
 	set_combat_enabled(combat_enabled)
+	if not GameState.mobile_action_triggered.is_connected(_on_mobile_action_triggered):
+		GameState.mobile_action_triggered.connect(_on_mobile_action_triggered)
+
+
+func _on_mobile_action_triggered(action_name: String) -> void:
+	if not combat_enabled or _player == null or _player.input_locked:
+		return
+	if action_name == "punch":
+		perform_punch()
+	elif action_name == "kick":
+		perform_kick()
+	elif action_name == "double_punch":
+		perform_double_punch()
+	elif action_name == "dodge":
+		perform_dodge()
 
 
 func bind_player(player_node: CharacterBody3D) -> void:
@@ -83,26 +117,26 @@ func set_enemies(enemies: Array[Node]) -> void:
 
 func set_combat_enabled(enabled: bool) -> void:
 	combat_enabled = enabled
-	visible = enabled
+	# Keep primitive capsule viewmodel hidden; real 3D Protagonist handles all visual combat animations
+	visible = false
 	is_blocking = false
 	is_dodging = false
 	is_attacking = false
 	_hit_1_done = false
 	_hit_2_done = false
-	if right_arm:
-		right_arm.position = RIGHT_IDLE_POS
-		right_arm.rotation = Vector3.ZERO
-	if left_arm:
-		left_arm.position = LEFT_IDLE_POS
-		left_arm.rotation = Vector3.ZERO
-	if leg_pivot:
-		leg_pivot.visible = false
-		leg_pivot.position = LEG_IDLE_POS
-		leg_pivot.rotation = Vector3.ZERO
-	if _player:
-		var cam := _player.get_node_or_null("FP_Camera") as Camera3D
-		if cam:
-			cam.rotation.z = 0.0
+	if _player and "is_blocking" in _player:
+		_player.is_blocking = false
+	var cam: Camera3D = _get_player_camera()
+	if cam:
+		cam.rotation.z = 0.0
+
+
+func _get_player_camera() -> Camera3D:
+	if _player == null:
+		return null
+	if _player.has_method("get_camera"):
+		return _player.get_camera()
+	return _player.get_node_or_null("FP_Camera") as Camera3D
 
 
 func trigger_camera_shake(amount: float) -> void:
@@ -115,7 +149,7 @@ func _process(delta: float) -> void:
 	if _dodge_cooldown_timer > 0.0:
 		_dodge_cooldown_timer = maxf(0.0, _dodge_cooldown_timer - delta)
 
-	var cam := _player.get_node_or_null("FP_Camera") as Camera3D if _player else null
+	var cam := _get_player_camera()
 	if cam and _shake_strength > 0.001:
 		cam.h_offset = randf_range(-_shake_strength, _shake_strength)
 		cam.v_offset = randf_range(-_shake_strength, _shake_strength)
@@ -126,44 +160,21 @@ func _process(delta: float) -> void:
 
 	if not combat_enabled or _player == null or _player.input_locked:
 		is_blocking = false
+		if _player and "is_blocking" in _player:
+			_player.is_blocking = false
 		return
 
-	is_blocking = Input.is_action_pressed("block") and not is_attacking
-
-	var spd := Vector2(_player.velocity.x, _player.velocity.z).length()
-	var walk_blend := clampf(spd / 4.8, 0.0, 1.0)
-	_idle_phase += delta * (2.6 + walk_blend * 6.5)
-	var bob_y := sin(_idle_phase * 2.0) * (0.008 + walk_blend * 0.018)
-	var bob_x := cos(_idle_phase) * (0.005 + walk_blend * 0.014)
+	is_blocking = (Input.is_action_pressed("block") or GameState.is_mobile_action_held("block")) and not is_attacking
+	if "is_blocking" in _player:
+		_player.is_blocking = is_blocking
 
 	var cam_target_roll := 0.0
 	if is_attacking:
 		_attack_elapsed += delta
-		cam_target_roll = _animate_attack(cam)
+		cam_target_roll = _process_attack_windows()
 		if _attack_elapsed >= _attack_duration:
 			_finish_attack()
-	else:
-		if is_blocking:
-			_target_left_pos = Vector3(-0.14, -0.11, -0.34)
-			_target_left_rot = Vector3(deg_to_rad(18.0), deg_to_rad(-28.0), deg_to_rad(-24.0))
-			_target_right_pos = Vector3(0.18, -0.15, -0.32)
-			_target_right_rot = Vector3(deg_to_rad(14.0), deg_to_rad(22.0), deg_to_rad(18.0))
-		else:
-			_target_right_pos = RIGHT_IDLE_POS + Vector3(bob_x, bob_y, 0.0)
-			_target_right_rot = Vector3(deg_to_rad(8.0), deg_to_rad(8.0), 0.0)
-			_target_left_pos = LEFT_IDLE_POS + Vector3(-bob_x, -bob_y * 0.8, 0.0)
-			_target_left_rot = Vector3(deg_to_rad(8.0), deg_to_rad(-8.0), 0.0)
-		leg_pivot.visible = false
 
-	# Smooth blend between idle/walk, guard, and active attack poses
-	var blend_t := clampf(delta * 20.0, 0.0, 1.0)
-	right_arm.position = right_arm.position.lerp(_target_right_pos, blend_t)
-	right_arm.rotation = right_arm.rotation.lerp(_target_right_rot, blend_t)
-	left_arm.position = left_arm.position.lerp(_target_left_pos, blend_t)
-	left_arm.rotation = left_arm.rotation.lerp(_target_left_rot, blend_t)
-	if leg_pivot.visible:
-		leg_pivot.position = leg_pivot.position.lerp(_target_leg_pos, clampf(delta * 24.0, 0.0, 1.0))
-		leg_pivot.rotation = leg_pivot.rotation.lerp(_target_leg_rot, clampf(delta * 24.0, 0.0, 1.0))
 	if cam:
 		cam.rotation.z = lerpf(cam.rotation.z, cam_target_roll, clampf(delta * 12.0, 0.0, 1.0))
 
@@ -206,15 +217,27 @@ func perform_dodge() -> bool:
 		return false
 	is_dodging = true
 	_dodge_cooldown_timer = DODGE_COOLDOWN
-	swing_sound.play()
+	if _dodge_sound:
+		_dodge_sound.play()
+	else:
+		swing_sound.play()
 
 	var move_dir := Vector3.ZERO
 	var right_dir := _player.global_transform.basis.x
 	var fwd_dir := _player.global_transform.basis.z
-	if Input.is_key_pressed(KEY_LEFT):
+	var dodge_clip := "Dodge_Back"
+	if GameState.virtual_move_vector.length() > 0.25:
+		move_dir = right_dir * GameState.virtual_move_vector.x + fwd_dir * GameState.virtual_move_vector.y
+		if GameState.virtual_move_vector.x < -0.35:
+			dodge_clip = "Dodge_Left"
+		elif GameState.virtual_move_vector.x > 0.35:
+			dodge_clip = "Dodge_Right"
+	elif Input.is_key_pressed(KEY_LEFT):
 		move_dir -= right_dir
+		dodge_clip = "Dodge_Left"
 	elif Input.is_key_pressed(KEY_RIGHT):
 		move_dir += right_dir
+		dodge_clip = "Dodge_Right"
 	elif Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		move_dir -= fwd_dir
 	else:
@@ -223,6 +246,8 @@ func perform_dodge() -> bool:
 	if move_dir.length() > 0.01:
 		_player.velocity += move_dir.normalized() * 8.5
 		_player.move_and_slide()
+	if _player.has_method("get_protagonist_rig") and _player.get_protagonist_rig():
+		_player.get_protagonist_rig().play_action(dodge_clip, 0.34)
 	dodged.emit()
 
 	get_tree().create_timer(0.28).timeout.connect(func():
@@ -231,9 +256,21 @@ func perform_dodge() -> bool:
 	return true
 
 
+func play_block_feedback() -> void:
+	if _block_sound:
+		_block_sound.play()
+	trigger_camera_shake(0.018)
+
+
 func _start_attack(attack_type: String, dur: float, cd: float) -> bool:
 	if not combat_enabled or is_attacking or _cooldown_timer > 0.0:
 		return false
+	var now := Time.get_ticks_msec()
+	if now - _last_attack_msec > 1250:
+		_punch_combo_step = 0
+		_kick_combo_step = 0
+	_last_attack_msec = now
+
 	is_attacking = true
 	is_blocking = false
 	_hit_1_done = false
@@ -242,107 +279,56 @@ func _start_attack(attack_type: String, dur: float, cd: float) -> bool:
 	_attack_duration = dur
 	_attack_elapsed = 0.0
 	_cooldown_timer = cd
-	if attack_type == "kick":
-		leg_pivot.visible = true
-		leg_pivot.position = LEG_IDLE_POS
-		leg_pivot.rotation = Vector3(deg_to_rad(-25.0), 0.0, 0.0)
 	swing_sound.play()
+
+	if _player and _player.has_method("get_protagonist_rig") and _player.get_protagonist_rig():
+		var rig: Node3D = _player.get_protagonist_rig()
+		if attack_type == "punch":
+			var punch_clips := ["Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut"]
+			var clip: String = punch_clips[_punch_combo_step % punch_clips.size()]
+			_punch_combo_step = (_punch_combo_step + 1) % punch_clips.size()
+			var p_dur := 0.36 if clip == "Punch_Jab" else (0.40 if clip == "Punch_Cross" else 0.44)
+			_attack_duration = p_dur
+			rig.play_action(clip, p_dur)
+		elif attack_type == "kick":
+			var kick_clips := ["Kick_Front", "Kick_Roundhouse"]
+			var kclip: String = kick_clips[_kick_combo_step % kick_clips.size()]
+			_kick_combo_step = (_kick_combo_step + 1) % kick_clips.size()
+			var k_dur := 0.44 if kclip == "Kick_Front" else 0.50
+			_attack_duration = k_dur
+			rig.play_action(kclip, k_dur)
+		elif attack_type == "double_punch":
+			rig.play_action("Double_Punch", 0.56)
 	return true
 
 
-func _animate_attack(_cam: Camera3D) -> float:
+func _process_attack_windows() -> float:
 	var p := clampf(_attack_elapsed / maxf(_attack_duration, 0.01), 0.0, 1.0)
 	var cam_roll := 0.0
 
 	if _current_attack_type == "punch":
-		# 0.00..0.24 windup | 0.24..0.50 snap strike | 0.50..1.00 smooth recovery
-		if p < 0.24:
-			var w := p / 0.24
-			_target_right_pos = RIGHT_IDLE_POS + Vector3(0.06 * w, -0.02 * w, 0.12 * w)
-			_target_right_rot = Vector3(deg_to_rad(-12.0 * w), deg_to_rad(-18.0 * w), deg_to_rad(-14.0 * w))
-			_target_left_pos = LEFT_IDLE_POS + Vector3(-0.04 * w, 0.03 * w, -0.05 * w)
-			_target_left_rot = Vector3.ZERO
-			cam_roll = deg_to_rad(-1.6 * w)
-		elif p < 0.50:
-			var s := (p - 0.24) / 0.26
-			var curve := sin(minf(s * 1.15, 1.0) * PI * 0.5)
-			_target_right_pos = RIGHT_IDLE_POS + Vector3(-0.18 * curve, 0.09 * curve, -0.46 * curve)
-			_target_right_rot = Vector3(deg_to_rad(8.0 * curve), deg_to_rad(20.0 * curve), deg_to_rad(28.0 * curve))
-			_target_left_pos = LEFT_IDLE_POS + Vector3(-0.04, 0.01, 0.08 * curve)
-			cam_roll = deg_to_rad(2.2 * curve)
-			if not _hit_1_done and p >= 0.34:
-				_hit_1_done = true
-				_perform_hit_check(PUNCH_DAMAGE, PUNCH_RANGE, "punch", false)
-		else:
-			var r := (p - 0.50) / 0.50
-			_target_right_pos = (RIGHT_IDLE_POS + Vector3(-0.18, 0.09, -0.46)).lerp(RIGHT_IDLE_POS, r)
-			_target_right_rot = Vector3(deg_to_rad(8.0 * (1.0 - r)), deg_to_rad(20.0 * (1.0 - r)), deg_to_rad(28.0 * (1.0 - r)))
-			_target_left_pos = LEFT_IDLE_POS
-			_target_left_rot = Vector3.ZERO
-			cam_roll = deg_to_rad(2.2 * (1.0 - r))
-
+		cam_roll = deg_to_rad(1.8 * sin(p * PI))
+		if not _hit_1_done and p >= 0.42:
+			_hit_1_done = true
+			_perform_hit_check(PUNCH_DAMAGE, PUNCH_RANGE, "punch", false)
 	elif _current_attack_type == "kick":
-		leg_pivot.visible = true
-		if p < 0.28:
-			var w := p / 0.28
-			_target_leg_pos = LEG_IDLE_POS + Vector3(-0.02 * w, 0.22 * w, 0.06 * w)
-			_target_leg_rot = Vector3(deg_to_rad(22.0 * w), 0.0, deg_to_rad(-8.0 * w))
-			_target_right_pos = RIGHT_IDLE_POS + Vector3(0.08 * w, -0.05 * w, 0.1 * w)
-			_target_left_pos = LEFT_IDLE_POS + Vector3(-0.08 * w, -0.05 * w, 0.1 * w)
-			cam_roll = deg_to_rad(-3.2 * w)
-		elif p < 0.58:
-			var s := (p - 0.28) / 0.30
-			var curve := sin(minf(s * 1.15, 1.0) * PI * 0.5)
-			_target_leg_pos = LEG_IDLE_POS + Vector3(-0.04 * curve, 0.32 * curve, -0.52 * curve)
-			_target_leg_rot = Vector3(deg_to_rad(-18.0 + 26.0 * curve), 0.0, 0.0)
-			_target_right_pos = RIGHT_IDLE_POS + Vector3(0.08, -0.05, 0.12)
-			_target_left_pos = LEFT_IDLE_POS + Vector3(-0.08, -0.05, 0.12)
-			cam_roll = deg_to_rad(-3.2 + 1.5 * curve)
-			if not _hit_1_done and p >= 0.38:
-				_hit_1_done = true
-				_perform_hit_check(KICK_DAMAGE, KICK_RANGE, "kick", true)
-		else:
-			var r := (p - 0.58) / 0.42
-			_target_leg_pos = (LEG_IDLE_POS + Vector3(-0.04, 0.32, -0.52)).lerp(LEG_IDLE_POS + Vector3(0, -0.15, 0.1), r)
-			_target_leg_rot = Vector3(deg_to_rad(8.0 * (1.0 - r)), 0.0, 0.0)
-			_target_right_pos = RIGHT_IDLE_POS
-			_target_left_pos = LEFT_IDLE_POS
-			cam_roll = deg_to_rad(-1.7 * (1.0 - r))
-
+		cam_roll = deg_to_rad(-2.2 * sin(p * PI))
+		if not _hit_1_done and p >= 0.44:
+			_hit_1_done = true
+			_perform_hit_check(KICK_DAMAGE, KICK_RANGE, "kick", true)
 	elif _current_attack_type == "double_punch":
-		# 0.00..0.38: Strike 1 Left Jab + wind Right | 0.38..0.72: Strike 2 Right Cross while Left retracts | 0.72..1.0: smooth recovery
-		if p < 0.38:
-			var s1 := sin(clampf(p / 0.38, 0.0, 1.0) * PI)
-			_target_left_pos = LEFT_IDLE_POS + Vector3(0.18 * s1, 0.08 * s1, -0.48 * s1)
-			_target_left_rot = Vector3(deg_to_rad(6.0 * s1), deg_to_rad(-18.0 * s1), deg_to_rad(-24.0 * s1))
-			# Right coils back simultaneously for seamless follow-up
-			var coil := clampf(p / 0.38, 0.0, 1.0)
-			_target_right_pos = RIGHT_IDLE_POS + Vector3(0.08 * coil, -0.02 * coil, 0.14 * coil)
-			_target_right_rot = Vector3(deg_to_rad(-14.0 * coil), deg_to_rad(-18.0 * coil), deg_to_rad(-14.0 * coil))
-			cam_roll = deg_to_rad(-2.4 * s1)
-			if not _hit_1_done and p >= 0.21:
+		if p < 0.5:
+			cam_roll = deg_to_rad(-2.0 * sin(p * 2.0 * PI))
+			if not _hit_1_done and p >= 0.22:
 				_hit_1_done = true
-				_perform_hit_check(DOUBLE_PUNCH_STRIKE_DAMAGE, DOUBLE_PUNCH_RANGE, "double_punch_1", false)
-		elif p < 0.74:
-			var s2 := sin(clampf((p - 0.38) / 0.36, 0.0, 1.0) * PI)
-			if s2 > 0.05 and p < 0.43:
-				swing_sound.play()
-			_target_right_pos = RIGHT_IDLE_POS + Vector3(-0.20 * s2, 0.09 * s2, -0.50 * s2)
-			_target_right_rot = Vector3(deg_to_rad(8.0 * s2), deg_to_rad(22.0 * s2), deg_to_rad(30.0 * s2))
-			var guard_back := clampf((p - 0.38) / 0.22, 0.0, 1.0)
-			_target_left_pos = LEFT_IDLE_POS + Vector3(-0.04 * guard_back, 0.04 * guard_back, 0.06 * guard_back)
-			_target_left_rot = Vector3.ZERO
-			cam_roll = deg_to_rad(2.8 * s2)
-			if not _hit_2_done and p >= 0.54:
-				_hit_2_done = true
-				_perform_hit_check(DOUBLE_PUNCH_STRIKE_DAMAGE, DOUBLE_PUNCH_RANGE, "double_punch_2", true)
+				_perform_hit_check(DOUBLE_PUNCH_STRIKE_DAMAGE, DOUBLE_PUNCH_RANGE, "double_punch_1", false, 0.1)
 		else:
-			var r := (p - 0.74) / 0.26
-			_target_right_pos = RIGHT_IDLE_POS
-			_target_right_rot = Vector3.ZERO
-			_target_left_pos = LEFT_IDLE_POS
-			_target_left_rot = Vector3.ZERO
-			cam_roll = deg_to_rad(1.2 * (1.0 - r))
+			if p >= 0.5 and p < 0.56 and not swing_sound.playing:
+				swing_sound.play()
+			cam_roll = deg_to_rad(2.2 * sin((p - 0.5) * 2.0 * PI))
+			if not _hit_2_done and p >= 0.70:
+				_hit_2_done = true
+				_perform_hit_check(DOUBLE_PUNCH_STRIKE_DAMAGE, DOUBLE_PUNCH_RANGE, "double_punch_2", true, 1.0)
 
 	return cam_roll
 
@@ -351,20 +337,16 @@ func _finish_attack() -> void:
 	is_attacking = false
 	_hit_1_done = false
 	_hit_2_done = false
-	leg_pivot.visible = false
 
 
-func _perform_hit_check(dmg: int, atk_range: float, atk_type: String, heavy_fx: bool) -> void:
+func _perform_hit_check(dmg: int, atk_range: float, atk_type: String, heavy_fx: bool, knock_scale: float = 1.0) -> void:
 	if _player == null:
 		return
-	var cam := _player.get_node_or_null("FP_Camera") as Camera3D
-	if cam == null:
-		return
-	var cam_pos: Vector3 = cam.global_position
-	var cam_fwd: Vector3 = -cam.global_transform.basis.z
-	cam_fwd.y = 0.0
-	if cam_fwd.length() > 0.001:
-		cam_fwd = cam_fwd.normalized()
+	var origin: Vector3 = _player.global_position + Vector3(0.0, 1.0, 0.0)
+	var aim_fwd: Vector3 = -_player.global_transform.basis.z
+	aim_fwd.y = 0.0
+	if aim_fwd.length() > 0.001:
+		aim_fwd = aim_fwd.normalized()
 
 	var best_target: Node = null
 	var best_dist := atk_range + 0.1
@@ -375,12 +357,13 @@ func _perform_hit_check(dmg: int, atk_range: float, atk_type: String, heavy_fx: 
 		if enemy_node == null:
 			continue
 		var target_pos: Vector3 = enemy_node.global_position + Vector3(0.0, 1.0, 0.0)
-		var to_enemy: Vector3 = target_pos - cam_pos
+		var to_enemy: Vector3 = target_pos - origin
 		var horiz := Vector3(to_enemy.x, 0.0, to_enemy.z)
 		var dist := horiz.length()
 		if dist <= atk_range:
-			var dir: Vector3 = horiz.normalized() if dist > 0.001 else cam_fwd
-			if cam_fwd.dot(dir) >= 0.35 and dist < best_dist:
+			var dir: Vector3 = horiz.normalized() if dist > 0.001 else aim_fwd
+			var min_dot := -0.05 if dist < 0.95 else (0.15 if dist < 1.35 else 0.35)
+			if aim_fwd.dot(dir) >= min_dot and dist < best_dist:
 				best_dist = dist
 				best_target = enemy
 
@@ -390,7 +373,7 @@ func _perform_hit_check(dmg: int, atk_range: float, atk_type: String, heavy_fx: 
 		knock_dir.y = 0.0
 		if knock_dir.length() > 0.001:
 			knock_dir = knock_dir.normalized()
-		best_target.take_damage(dmg, knock_dir)
+		best_target.take_damage(dmg, knock_dir * knock_scale, atk_type)
 		if heavy_fx:
 			heavy_hit_sound.play()
 			trigger_camera_shake(0.045)

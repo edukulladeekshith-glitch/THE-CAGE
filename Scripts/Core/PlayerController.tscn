@@ -1,97 +1,51 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Core/PlayerController.gd" id="1_player_ctrl"]
+[ext_resource type="PackedScene" path="res://Scripts/Core/ProtagonistRig.tscn" id="2_protagonist"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
-radius = 0.42
+radius = 0.4
 height = 1.8
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flash_body"]
-albedo_color = Color(0.08, 0.09, 0.11, 1)
-metallic = 0.85
-roughness = 0.35
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flash_ring"]
-albedo_color = Color(0.22, 0.25, 0.29, 1)
-metallic = 0.9
-roughness = 0.25
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_flash_handle"]
-top_radius = 0.022
-bottom_radius = 0.024
-height = 0.17
-radial_segments = 12
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_flash_head"]
-top_radius = 0.032
-bottom_radius = 0.024
-height = 0.045
-radial_segments = 12
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_flash_lens"]
-top_radius = 0.028
-bottom_radius = 0.028
-height = 0.008
-radial_segments = 12
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lens_init"]
-albedo_color = Color(0.18, 0.2, 0.22, 1)
-roughness = 0.25
-
 [node name="Player" type="CharacterBody3D"]
+collision_layer = 3
+collision_mask = 1
 script = ExtResource("1_player_ctrl")
 
 [node name="CapsuleCollider" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_player")
 
-[node name="FP_Camera" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
-current = true
-fov = 75.0
-near = 0.08
-far = 150.0
+[node name="BodyPivot" type="Node3D" parent="."]
 
-[node name="Audio_Listener" type="AudioListener3D" parent="FP_Camera"]
-current = true
+[node name="ProtagonistRig" parent="BodyPivot" instance=ExtResource("2_protagonist")]
 
-[node name="InteractRay" type="RayCast3D" parent="FP_Camera"]
-target_position = Vector3(0, 0, -2.7)
+[node name="CameraPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, 0)
+
+[node name="AimOrigin" type="Node3D" parent="CameraPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+
+[node name="InteractRay" type="RayCast3D" parent="CameraPivot/AimOrigin"]
+target_position = Vector3(0, 0, -3.1)
 collide_with_areas = true
 collide_with_bodies = true
 
-[node name="FlashlightRig" type="Node3D" parent="FP_Camera"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, -0.22, -0.44)
-visible = false
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 0.24, 0)
+collision_mask = 1
+spring_length = 2.15
+margin = 0.22
 
-[node name="FlashlightHandle" type="MeshInstance3D" parent="FP_Camera/FlashlightRig"]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.04)
-cast_shadow = 0
-material_override = SubResource("StandardMaterial3D_flash_body")
-mesh = SubResource("CylinderMesh_flash_handle")
+[node name="FP_Camera" type="Camera3D" parent="CameraPivot/SpringArm3D"]
+current = true
+fov = 68.0
+near = 0.08
+far = 150.0
 
-[node name="FlashlightHead" type="MeshInstance3D" parent="FP_Camera/FlashlightRig"]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.065)
-cast_shadow = 0
-material_override = SubResource("StandardMaterial3D_flash_ring")
-mesh = SubResource("CylinderMesh_flash_head")
+[node name="Audio_Listener" type="AudioListener3D" parent="CameraPivot/SpringArm3D/FP_Camera"]
+current = true
 
-[node name="FlashlightLens" type="MeshInstance3D" parent="FP_Camera/FlashlightRig"]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.088)
-cast_shadow = 0
-material_override = SubResource("StandardMaterial3D_lens_init")
-mesh = SubResource("CylinderMesh_flash_lens")
-
-[node name="FlashlightSpot" type="SpotLight3D" parent="FP_Camera/FlashlightRig"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
-visible = false
-light_color = Color(0.92, 0.96, 1, 1)
-light_energy = 6.5
-shadow_enabled = true
-shadow_bias = 0.04
-spot_range = 16.5
-spot_attenuation = 0.75
-spot_angle = 38.0
-
-[node name="FlashlightClick" type="AudioStreamPlayer3D" parent="FP_Camera/FlashlightRig"]
+[node name="FlashlightClick" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1.2, -0.3)
 volume_db = -4.0

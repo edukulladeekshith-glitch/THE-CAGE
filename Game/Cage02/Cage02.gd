@@ -61,6 +61,7 @@ var _keypad_led_mat: StandardMaterial3D
 func _ready() -> void:
 	GameState.ensure_input_actions()
 	GameState.is_transitioning = false
+	GameState.current_cage = 2
 	_apply_dark_materials()
 	_setup_audio()
 	_setup_panels()
@@ -91,7 +92,20 @@ func _ready() -> void:
 	clue_ui.closed.connect(_on_modal_closed)
 
 	call_deferred("_place_random_floor_clue")
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	GameState.configure_mobile_controls({
+		"cage": 2,
+		"gameplay_active": true,
+		"interact_visible": true,
+		"interact_label": "USE",
+		"interact_highlighted": false,
+		"flashlight_visible": true,
+		"flashlight_on": false,
+		"combat_visible": false,
+		"custom_actions": [],
+	})
+	if not GameState.mobile_action_triggered.is_connected(_on_mobile_action_triggered):
+		GameState.mobile_action_triggered.connect(_on_mobile_action_triggered)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if GameState.is_mobile_controls_active() else Input.MOUSE_MODE_CAPTURED)
 
 
 func _apply_dark_materials() -> void:
@@ -202,13 +216,16 @@ func is_floor_position_clear(pos: Vector3) -> bool:
 func _process(_delta: float) -> void:
 	if cage_completed or keypad_ui.visible or clue_ui.visible:
 		interact_prompt.visible = false
+		GameState.set_mobile_gameplay_active(false)
 		return
 
+	GameState.set_mobile_gameplay_active(true)
 	var target := _get_current_interact_target()
 	if target == "keypad":
 		interact_prompt.visible = true
 		prompt_label.text = "[ E ]  USE KEYPAD"
 		reticle.modulate = Color(0.42, 0.82, 1.0, 1.0)
+		GameState.set_mobile_interact_state(true, "KEYPAD", true)
 	elif target == "clue":
 		interact_prompt.visible = true
 		if GameState.cage02_clue_purchased:
@@ -216,9 +233,29 @@ func _process(_delta: float) -> void:
 		else:
 			prompt_label.text = "[ E ]  INSPECT FLOOR CLUE"
 		reticle.modulate = Color(0.42, 0.82, 1.0, 1.0)
+		GameState.set_mobile_interact_state(true, "CLUE", true)
 	else:
 		interact_prompt.visible = false
 		reticle.modulate = Color(0.75, 0.82, 0.9, 0.55)
+		GameState.set_mobile_interact_state(true, "USE", false)
+
+
+func _trigger_interact() -> bool:
+	if cage_completed or keypad_ui.visible or clue_ui.visible:
+		return false
+	var target := _get_current_interact_target()
+	if target == "keypad":
+		open_keypad_modal()
+		return true
+	elif target == "clue":
+		open_clue_modal()
+		return true
+	return false
+
+
+func _on_mobile_action_triggered(action_name: String) -> void:
+	if action_name == "interact":
+		_trigger_interact()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -227,12 +264,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.is_action_pressed("interact"):
-			var target := _get_current_interact_target()
-			if target == "keypad":
-				open_keypad_modal()
-				get_viewport().set_input_as_handled()
-			elif target == "clue":
-				open_clue_modal()
+			if _trigger_interact():
 				get_viewport().set_input_as_handled()
 
 
@@ -273,7 +305,8 @@ func _on_modal_closed() -> void:
 	if cage_completed:
 		return
 	player.set_input_locked(false)
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	GameState.set_mobile_gameplay_active(true)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if GameState.is_mobile_controls_active() else Input.MOUSE_MODE_CAPTURED)
 
 
 func _on_keypad_code_accepted() -> void:
@@ -281,7 +314,8 @@ func _on_keypad_code_accepted() -> void:
 		return
 	is_door_unlocked = true
 	player.set_input_locked(false)
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	GameState.set_mobile_gameplay_active(true)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if GameState.is_mobile_controls_active() else Input.MOUSE_MODE_CAPTURED)
 	status_label.text = "DOOR UNLOCKED  //  PROCEED THROUGH SOUTH EXIT"
 
 	var tween := create_tween()
@@ -330,7 +364,9 @@ func _on_clue_body_exited(body: Node3D) -> void:
 func _on_exit_zone_entered(body: Node3D) -> void:
 	if body == player and is_door_unlocked and not cage_completed:
 		cage_completed = true
+		exit_zone.set_deferred("monitoring", false)
 		player.set_input_locked(true)
+		GameState.set_mobile_gameplay_active(false)
 		interact_prompt.visible = false
 		$UI/HUD/HeaderPanel.visible = false
 		$UI/HUD/Controls_Hint.visible = false

@@ -96,7 +96,7 @@ func get_remaining_count() -> int:
 func _process(_delta: float) -> void:
 	if not _active or _player == null:
 		return
-	var cam := _player.get_node_or_null("FP_Camera") as Camera3D
+	var cam: Camera3D = _player.get_camera() if _player.has_method("get_camera") else (_player.get_node_or_null("FP_Camera") as Camera3D)
 	if cam == null:
 		return
 	var cam_pos: Vector3 = cam.global_position

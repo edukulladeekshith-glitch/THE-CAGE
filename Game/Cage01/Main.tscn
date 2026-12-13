@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://Scripts/Props/MissionPoster.tscn" id="2_poster"]
 [ext_resource type="PackedScene" path="res://UI/CoinHUD.tscn" id="3_coin_hud"]
 [ext_resource type="PackedScene" path="res://UI/CompletionRewardOverlay.tscn" id="4_comp_overlay"]
+[ext_resource type="PackedScene" path="res://Scripts/Core/PlayerController.tscn" id="5_player"]
 
 [sub_resource type="Environment" id="Environment_cage01"]
 background_mode = 1
@@ -205,9 +206,6 @@ particles_anim_loop = false
 [sub_resource type="QuadMesh" id="QuadMesh_console_particle"]
 material = SubResource("StandardMaterial3D_console_particle")
 size = Vector2(0.048, 0.048)
-
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
-height = 1.8
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_console_trigger"]
 radius = 1.65
@@ -904,20 +902,9 @@ lifetime = 6.0
 process_material = SubResource("ParticleProcessMaterial_dust")
 draw_pass_1 = SubResource("QuadMesh_console_particle")
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=2284435]
-
-[node name="CapsuleCollider" type="CollisionShape3D" parent="Player" unique_id=371229081]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("CapsuleShape3D_player")
-
-[node name="FP_Camera" type="Camera3D" parent="Player" unique_id=2144489611]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
-current = true
-near = 0.1
-far = 500.0
-
-[node name="Audio_Listener" type="AudioListener3D" parent="Player/FP_Camera" unique_id=1264054677]
-current = true
+[node name="Player" parent="." unique_id=1638865128 instance=ExtResource("5_player")]
+move_speed = 5.0
+allow_flashlight = false
 
 [node name="Console" type="Area3D" parent="." unique_id=1023424315]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, -1.8)
@@ -1174,7 +1161,7 @@ offset_bottom = -16.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.65, 0.74, 0.84, 0.68)
 theme_override_font_sizes/font_size = 12
-text = "WASD Move   ·   Mouse Look   ·   E Interact   ·   Esc Cursor"
+text = "WASD Move   ·   Mouse Look   ·   C Camera   ·   E Interact   ·   Esc Cursor"
 
 [node name="CoinHUD" parent="UI/HUD" unique_id=1842163099 instance=ExtResource("3_coin_hud")]
 

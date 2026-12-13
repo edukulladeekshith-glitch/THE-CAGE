@@ -57,17 +57,26 @@ func show_completion(
 	modulate.a = 0.0
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
+	var focus_owner := get_viewport().gui_get_focus_owner()
+	if focus_owner:
+		focus_owner.release_focus()
+	claim_button.focus_mode = Control.FOCUS_NONE
+	continue_button.focus_mode = Control.FOCUS_NONE
+	replay_button.focus_mode = Control.FOCUS_NONE
+
+	if claim_button.visible and not claim_button.disabled:
+		claim_button.disabled = true
+		var ready_tween := create_tween()
+		ready_tween.tween_interval(0.35)
+		ready_tween.tween_callback(func() -> void:
+			if _active and claim_button.visible and not GameState.is_reward_claimed(_cage_number):
+				claim_button.disabled = false
+		)
+
 	var tween := create_tween()
 	tween.set_ease(Tween.EASE_OUT)
 	tween.set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(self, "modulate:a", 1.0, 0.75)
-
-	if claim_button.visible and not claim_button.disabled:
-		claim_button.grab_focus()
-	elif continue_button.visible:
-		continue_button.grab_focus()
-	else:
-		replay_button.grab_focus()
 
 
 func _refresh_reward_state() -> void:
@@ -116,10 +125,6 @@ func _on_claim_pressed() -> void:
 		reward_label.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68))
 		claim_button.visible = false
 		_show_post_claim_options()
-		if continue_button.visible:
-			continue_button.grab_focus()
-		else:
-			replay_button.grab_focus()
 
 
 func _on_continue_pressed() -> void:
@@ -139,9 +144,15 @@ func _on_continue_pressed() -> void:
 func _on_confirm_next() -> void:
 	if GameState.is_transitioning or _next_scene_path.is_empty():
 		return
+	var next_num := _cage_number + 1
+	if not GameState.is_cage_unlocked(next_num):
+		_on_confirm_cancelled()
+		return
 	continue_button.disabled = true
 	replay_button.disabled = true
-	GameState.prepare_cage_entry(_cage_number + 1)
+	if not GameState.prepare_cage_entry(next_num):
+		_on_confirm_cancelled()
+		return
 	GameState.transition_to_scene(_next_scene_path)
 
 

@@ -6,7 +6,10 @@ signal attack_hit_player(damage: int, is_heavy: bool)
 enum ZombieType { NORMAL, FAST, HEAVY }
 
 const ProceduralAudio = preload("res://Scripts/ProceduralAudio.gd")
-const ProceduralMaterials = preload("res://Scripts/ProceduralMaterials.gd")
+
+const MODEL_WALKER: PackedScene = preload("res://Assets/Models/Zombies/zombie-walker.glb")
+const MODEL_RUNNER: PackedScene = preload("res://Assets/Models/Zombies/zombie-runner.glb")
+const MODEL_BRUTE: PackedScene = preload("res://Assets/Models/Zombies/zombie-brute.glb")
 
 @export var zombie_type: ZombieType = ZombieType.NORMAL
 @export var max_hp: int = 100
@@ -27,42 +30,21 @@ var _stagger_timer: float = 0.0
 var _step_timer: float = 0.0
 var _growl_timer: float = 2.0
 var _walk_phase: float = 0.0
+var _stuck_timer: float = 0.0
+var _avoid_sign: float = 1.0
 var _target_player: CharacterBody3D = null
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 
-var _flesh_mat: StandardMaterial3D
-var _clothes_mat: StandardMaterial3D
-var _wound_mat: StandardMaterial3D
-var _socket_mat: StandardMaterial3D
-var _teeth_mat: StandardMaterial3D
-var _eye_mat: StandardMaterial3D
+var _model_instance: Node3D = null
+var _anim_player: AnimationPlayer = null
+var _skeleton: Skeleton3D = null
+var _skin_mats: Array[StandardMaterial3D] = []
 var _bar_fill_mat: StandardMaterial3D
+var _locomotion_clip: String = "Walk"
+var _locomotion_speed: float = 1.3
 
 @onready var collider: CollisionShape3D = $Collider
 @onready var model_root: Node3D = $Model
-@onready var pelvis_mesh: MeshInstance3D = $Model/Pelvis
-@onready var spine_pivot: Node3D = $Model/SpinePivot
-@onready var chest_mesh: MeshInstance3D = $Model/SpinePivot/Chest
-@onready var shoulders_mesh: MeshInstance3D = $Model/SpinePivot/Shoulders
-@onready var chest_wound: MeshInstance3D = $Model/SpinePivot/ChestWound
-@onready var neck_pivot: Node3D = $Model/SpinePivot/NeckPivot
-@onready var cranium_mesh: MeshInstance3D = $Model/SpinePivot/NeckPivot/Cranium
-@onready var brow_mesh: MeshInstance3D = $Model/SpinePivot/NeckPivot/BrowRidge
-@onready var eye_socket_l: MeshInstance3D = $Model/SpinePivot/NeckPivot/EyeSocketL
-@onready var eye_socket_r: MeshInstance3D = $Model/SpinePivot/NeckPivot/EyeSocketR
-@onready var eye_l: MeshInstance3D = $Model/SpinePivot/NeckPivot/EyeL
-@onready var eye_r: MeshInstance3D = $Model/SpinePivot/NeckPivot/EyeR
-@onready var jaw_pivot: Node3D = $Model/SpinePivot/NeckPivot/JawPivot
-@onready var jaw_mesh: MeshInstance3D = $Model/SpinePivot/NeckPivot/JawPivot/JawMesh
-@onready var teeth_mesh: MeshInstance3D = $Model/SpinePivot/NeckPivot/JawPivot/Teeth
-@onready var arm_l: Node3D = $Model/SpinePivot/ArmL
-@onready var elbow_l: Node3D = $Model/SpinePivot/ArmL/ElbowL
-@onready var arm_r: Node3D = $Model/SpinePivot/ArmR
-@onready var elbow_r: Node3D = $Model/SpinePivot/ArmR/ElbowR
-@onready var leg_l: Node3D = $Model/LegL
-@onready var knee_l: Node3D = $Model/LegL/KneeL
-@onready var leg_r: Node3D = $Model/LegR
-@onready var knee_r: Node3D = $Model/LegR/KneeR
 @onready var bar_root: Node3D = $HealthBarRoot
 @onready var bar_fill: MeshInstance3D = $HealthBarRoot/BarFill
 @onready var growl_audio: AudioStreamPlayer3D = $GrowlAudio
@@ -70,87 +52,152 @@ var _bar_fill_mat: StandardMaterial3D
 
 
 func _ready() -> void:
-	_setup_variant_stats_and_materials()
+	_setup_variant_stats_and_model()
 	reset_zombie(global_position)
 
 
-func _setup_variant_stats_and_materials() -> void:
-	_socket_mat = StandardMaterial3D.new()
-	_socket_mat.albedo_color = Color(0.04, 0.03, 0.04)
-	_socket_mat.roughness = 0.95
-
-	_teeth_mat = StandardMaterial3D.new()
-	_teeth_mat.albedo_color = Color(0.68, 0.62, 0.48)
-	_teeth_mat.roughness = 0.65
-
+func _setup_variant_stats_and_model() -> void:
 	_bar_fill_mat = StandardMaterial3D.new()
 	_bar_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_bar_fill_mat.albedo_color = Color(0.9, 0.16, 0.22)
 	bar_fill.material_override = _bar_fill_mat
 
-	_eye_mat = StandardMaterial3D.new()
-	_eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
 	var pitch := 1.0
-	var flesh_col := Color("#6D7860")
-	var cloth_col := Color("#2B3230")
+	var packed_model := MODEL_WALKER
 	if zombie_type == ZombieType.FAST:
+		packed_model = MODEL_RUNNER
 		_chase_speed = 4.6
 		_attack_damage = 10
 		_attack_cooldown = 0.95
 		_attack_range = 1.75
-		model_root.scale = Vector3(0.88, 0.96, 0.90)
-		flesh_col = Color("#7A524C")
-		cloth_col = Color("#341B1E")
-		_eye_mat.albedo_color = Color(1.0, 0.28, 0.22)
+		_locomotion_clip = "Run"
+		_locomotion_speed = 1.25
+		model_root.scale = Vector3(0.96, 0.98, 0.96)
+		bar_root.position.y = 2.04
 		pitch = 1.35
 	elif zombie_type == ZombieType.HEAVY:
+		packed_model = MODEL_BRUTE
 		_chase_speed = 2.2
 		_attack_damage = 15
 		_attack_cooldown = 1.7
 		_attack_range = 2.1
-		model_root.scale = Vector3(1.32, 1.15, 1.28)
-		flesh_col = Color("#595264")
-		cloth_col = Color("#1F1B26")
-		_eye_mat.albedo_color = Color(0.95, 0.60, 0.18)
+		_locomotion_clip = "Walk"
+		_locomotion_speed = 1.05
+		model_root.scale = Vector3(1.02, 1.02, 1.02)
+		bar_root.position.y = 2.58
+		if collider.shape is CapsuleShape3D:
+			var cap := (collider.shape as CapsuleShape3D).duplicate() as CapsuleShape3D
+			cap.radius = 0.52
+			cap.height = 2.25
+			collider.shape = cap
+			collider.position.y = 1.125
 		pitch = 0.72
 	else:
+		packed_model = MODEL_WALKER
 		_chase_speed = 3.1
 		_attack_damage = 12
 		_attack_cooldown = 1.35
 		_attack_range = 1.85
+		_locomotion_clip = "Walk"
+		_locomotion_speed = 1.45
 		model_root.scale = Vector3.ONE
-		flesh_col = Color("#6D7860")
-		cloth_col = Color("#2B3230")
-		_eye_mat.albedo_color = Color(0.88, 0.92, 0.45)
+		bar_root.position.y = 2.08
 		pitch = 1.0
 
-	_flesh_mat = ProceduralMaterials.create_concrete_wall(flesh_col, 0.02, 0.86)
-	_clothes_mat = ProceduralMaterials.create_cardboard_material(cloth_col, 0.02, 0.92)
-	_wound_mat = ProceduralMaterials.create_concrete_wall(Color("#340B0E"), 0.05, 0.68)
+	for c in model_root.get_children():
+		c.queue_free()
 
-	cranium_mesh.material_override = _flesh_mat
-	brow_mesh.material_override = _flesh_mat
-	jaw_mesh.material_override = _flesh_mat
-	teeth_mesh.material_override = _teeth_mat
-	eye_socket_l.material_override = _socket_mat
-	eye_socket_r.material_override = _socket_mat
-	eye_l.material_override = _eye_mat
-	eye_r.material_override = _eye_mat
-	chest_wound.material_override = _wound_mat
-
-	pelvis_mesh.material_override = _clothes_mat
-	chest_mesh.material_override = _clothes_mat
-	shoulders_mesh.material_override = _clothes_mat
-	for upper in [$Model/SpinePivot/ArmL/UpperArm, $Model/SpinePivot/ArmR/UpperArm, $Model/LegL/Thigh, $Model/LegR/Thigh]:
-		(upper as MeshInstance3D).material_override = _clothes_mat
-	for skin_part in [$Model/SpinePivot/ArmL/ElbowL/Forearm, $Model/SpinePivot/ArmL/ElbowL/Hand, $Model/SpinePivot/ArmR/ElbowR/Forearm, $Model/SpinePivot/ArmR/ElbowR/Hand]:
-		(skin_part as MeshInstance3D).material_override = _flesh_mat
-	for leg_part in [$Model/LegL/KneeL/Shin, $Model/LegL/KneeL/Foot, $Model/LegR/KneeR/Shin, $Model/LegR/KneeR/Foot]:
-		(leg_part as MeshInstance3D).material_override = _clothes_mat
+	_model_instance = packed_model.instantiate() as Node3D
+	if _model_instance:
+		# Imported GLBs face +Z; rotate 180 deg so local forward (-Z) aligns with Zombie AI yaw
+		_model_instance.rotation.y = PI
+		model_root.add_child(_model_instance)
+		_anim_player = _model_instance.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
+		_skeleton = _model_instance.find_child("*Skeleton3D*", true, false) as Skeleton3D
+		_configure_animations()
+		_apply_horror_materials(_model_instance)
 
 	growl_audio.stream = ProceduralAudio.create_zombie_growl(pitch)
 	step_audio.stream = ProceduralAudio.create_footstep_thud()
+	step_audio.pitch_scale = 0.72 if zombie_type == ZombieType.HEAVY else (1.28 if zombie_type == ZombieType.FAST else 1.0)
+	_avoid_sign = -1.0 if zombie_type == ZombieType.FAST else 1.0
+
+
+func _configure_animations() -> void:
+	if not _anim_player:
+		return
+	for loop_name in ["Idle", "Walk", "Run"]:
+		if _anim_player.has_animation(loop_name):
+			_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
+	for once_name in ["Attack", "Bite", "Hit", "Death", "Scream"]:
+		if _anim_player.has_animation(once_name):
+			_anim_player.get_animation(once_name).loop_mode = Animation.LOOP_NONE
+
+
+func _apply_horror_materials(node: Node) -> void:
+	_skin_mats.clear()
+	_process_material_recursive(node)
+
+
+func _process_material_recursive(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh:
+			for s in range(mi.mesh.get_surface_count()):
+				var mat := mi.mesh.surface_get_material(s)
+				if mat is StandardMaterial3D:
+					var m := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+					var n := m.resource_name.to_lower()
+					if n.begins_with("skin"):
+						# Greasy, wet, decayed flesh sheen preserving packed albedo/normal textures
+						m.roughness = 0.26
+						m.metallic = 0.08
+						m.normal_scale = 1.35
+						if zombie_type == ZombieType.FAST:
+							m.albedo_color = m.albedo_color * Color(0.84, 0.72, 0.70)
+						elif zombie_type == ZombieType.HEAVY:
+							m.albedo_color = m.albedo_color * Color(0.70, 0.74, 0.68)
+						else:
+							m.albedo_color = m.albedo_color * Color(0.78, 0.80, 0.72)
+						_skin_mats.append(m)
+					elif n.begins_with("eye"):
+						m.roughness = 0.08
+						m.emission_enabled = true
+						m.emission = Color(0.72, 0.16, 0.14) if zombie_type == ZombieType.FAST else Color(0.55, 0.52, 0.22)
+						m.emission_energy_multiplier = 0.35
+					elif n == "gum":
+						m.roughness = 0.12
+						m.albedo_color = m.albedo_color * Color(0.82, 0.58, 0.58)
+					else:
+						# Oil-stained, damp, weathered clothing while preserving original hues and tears
+						m.roughness = minf(m.roughness, 0.58)
+						m.metallic = maxf(m.metallic, 0.04)
+						m.albedo_color = m.albedo_color * Color(0.74, 0.72, 0.70)
+					mi.set_surface_override_material(s, m)
+	for c in node.get_children():
+		_process_material_recursive(c)
+
+
+func _play_anim(anim_name: String, speed: float = 1.0, blend: float = 0.14, force_restart: bool = false) -> void:
+	if not _anim_player or not _anim_player.has_animation(anim_name):
+		return
+	if not force_restart and _anim_player.current_animation == anim_name and _anim_player.is_playing():
+		_anim_player.speed_scale = speed
+		return
+	_anim_player.speed_scale = speed
+	_anim_player.play(anim_name, blend)
+
+
+func get_available_animations() -> PackedStringArray:
+	if _anim_player:
+		return _anim_player.get_animation_list()
+	return PackedStringArray()
+
+
+func get_bone_count() -> int:
+	if _skeleton:
+		return _skeleton.get_bone_count()
+	return 0
 
 
 func set_target_player(player_node: CharacterBody3D) -> void:
@@ -173,23 +220,14 @@ func reset_zombie(spawn_pos: Vector3) -> void:
 	velocity = Vector3.ZERO
 	model_root.rotation = Vector3.ZERO
 	model_root.position = Vector3.ZERO
-	# Negative X leans torso forward toward -Z
-	spine_pivot.rotation = Vector3(deg_to_rad(-16.0 if zombie_type == ZombieType.FAST else -10.0), 0.0, 0.0)
-	neck_pivot.rotation = Vector3(deg_to_rad(10.0), 0.0, deg_to_rad(6.0 if zombie_type != ZombieType.HEAVY else -4.0))
-	jaw_pivot.rotation.x = deg_to_rad(14.0)
-	# Positive X extends outstretched arms forward toward -Z
-	arm_l.rotation = Vector3(deg_to_rad(62.0), 0.0, 0.0)
-	arm_r.rotation = Vector3(deg_to_rad(62.0), 0.0, 0.0)
-	elbow_l.rotation = Vector3(deg_to_rad(28.0), 0.0, 0.0)
-	elbow_r.rotation = Vector3(deg_to_rad(28.0), 0.0, 0.0)
-	leg_l.rotation = Vector3.ZERO
-	leg_r.rotation = Vector3.ZERO
-	knee_l.rotation = Vector3.ZERO
-	knee_r.rotation = Vector3.ZERO
 	collider.disabled = false
 	bar_root.visible = true
 	_update_health_bar()
 	_reset_flash_color()
+	if _anim_player:
+		_anim_player.stop()
+		_play_anim("Idle", 1.0, 0.0, true)
+		_anim_player.advance(0.01)
 
 
 func _physics_process(delta: float) -> void:
@@ -206,17 +244,17 @@ func _physics_process(delta: float) -> void:
 		if _hit_flash_timer <= 0.0:
 			_reset_flash_color()
 
-	if ai_paused:
-		velocity.x = 0.0
-		velocity.z = 0.0
+	if _stagger_timer > 0.0:
+		_stagger_timer = maxf(0.0, _stagger_timer - delta)
+		velocity.x = move_toward(velocity.x, 0.0, delta * 9.0)
+		velocity.z = move_toward(velocity.z, 0.0, delta * 9.0)
 		move_and_slide()
 		return
 
-	if _stagger_timer > 0.0:
-		_stagger_timer = maxf(0.0, _stagger_timer - delta)
-		spine_pivot.rotation.x = lerpf(spine_pivot.rotation.x, deg_to_rad(14.0), clampf(delta * 16.0, 0.0, 1.0))
-		velocity.x = move_toward(velocity.x, 0.0, delta * 9.0)
-		velocity.z = move_toward(velocity.z, 0.0, delta * 9.0)
+	if ai_paused:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_play_anim("Idle", 1.0, 0.16)
 		move_and_slide()
 		return
 
@@ -232,6 +270,7 @@ func _physics_process(delta: float) -> void:
 	if _target_player == null or not is_instance_valid(_target_player):
 		velocity.x = 0.0
 		velocity.z = 0.0
+		_play_anim("Idle", 1.0, 0.16)
 		move_and_slide()
 		return
 
@@ -252,116 +291,94 @@ func _physics_process(delta: float) -> void:
 	else:
 		var move_dir := dir
 		if zombie_type == ZombieType.FAST:
+			_walk_phase += delta * _chase_speed * 2.5
 			var side := Vector3(-dir.z, 0.0, dir.x)
-			move_dir = (dir + side * sin(_walk_phase * 1.35) * 0.42).normalized()
+			var weave := sin(_walk_phase * 1.35) * (0.18 if dist < 3.2 else 0.44)
+			move_dir = (dir + side * weave).normalized()
+		elif zombie_type == ZombieType.NORMAL:
+			_walk_phase += delta * _chase_speed * 1.6
+			var sway := Vector3(-dir.z, 0.0, dir.x) * sin(_walk_phase) * 0.14
+			move_dir = (dir + sway).normalized()
 
-		velocity.x = move_dir.x * _chase_speed
-		velocity.z = move_dir.z * _chase_speed
-		_animate_walk(delta)
+		# Obstacle slide steering so zombies do not get stuck on arena pillars/walls
+		if _stuck_timer > 0.25 and get_slide_collision_count() > 0:
+			var col := get_slide_collision(0)
+			var n := col.get_normal()
+			n.y = 0.0
+			if n.length() > 0.1:
+				var tangent := n.normalized().cross(Vector3.UP) * _avoid_sign
+				move_dir = (move_dir * 0.35 + tangent * 0.85).normalized()
+
+		var speed_now := _chase_speed * (1.14 if (zombie_type == ZombieType.FAST and dist < 3.4) else 1.0)
+		velocity.x = move_dir.x * speed_now
+		velocity.z = move_dir.z * speed_now
+		_play_anim(_locomotion_clip, _locomotion_speed, 0.16)
+
+		_step_timer -= delta
+		if _step_timer <= 0.0:
+			_step_timer = clampf(1.2 / maxf(speed_now, 1.0), 0.24, 0.6)
+			if not step_audio.playing:
+				step_audio.play()
 
 	move_and_slide()
-
-
-func _animate_walk(delta: float) -> void:
-	var stride_rate := _chase_speed * 2.5
-	_walk_phase += delta * stride_rate
-	var s := sin(_walk_phase)
-	var c := cos(_walk_phase)
-	var limp_bias := 0.14 if zombie_type == ZombieType.NORMAL else 0.0
-
-	# Organic thigh swing + natural backward knee bend (-X rotation bends shin to +Z)
-	leg_l.rotation.x = s * 0.62
-	leg_r.rotation.x = -s * 0.56 - limp_bias
-	knee_l.rotation.x = -maxf(0.0, c) * 0.68
-	knee_r.rotation.x = -maxf(0.0, -c) * 0.68
-
-	# Forward hunch (-X), shoulder counter-twist, zombie head bob
-	var lean := deg_to_rad(-18.0 if zombie_type == ZombieType.FAST else -11.0)
-	spine_pivot.rotation.x = lerpf(spine_pivot.rotation.x, lean - absf(s) * 0.05, clampf(delta * 10.0, 0.0, 1.0))
-	spine_pivot.rotation.y = c * 0.14
-	spine_pivot.rotation.z = s * (0.09 if zombie_type == ZombieType.NORMAL else 0.05)
-	neck_pivot.rotation.z = deg_to_rad(7.0) - s * 0.08
-	jaw_pivot.rotation.x = deg_to_rad(10.0 + absf(s) * 14.0)
-
-	# Outstretched forward arms (+X points -Y toward -Z) with elbow flexion
-	arm_l.rotation.x = deg_to_rad(64.0) + s * 0.22
-	arm_r.rotation.x = deg_to_rad(64.0) - s * 0.22
-	elbow_l.rotation.x = deg_to_rad(26.0) + maxf(0.0, s) * 0.18
-	elbow_r.rotation.x = deg_to_rad(26.0) + maxf(0.0, -s) * 0.18
-	model_root.position.y = absf(s) * 0.04
-
-	_step_timer -= delta
-	if _step_timer <= 0.0:
-		_step_timer = clampf(1.2 / maxf(_chase_speed, 1.0), 0.24, 0.6)
-		if not step_audio.playing:
-			step_audio.play()
+	if not _is_attacking and dist > _attack_range and get_real_velocity().length() < 0.28:
+		_stuck_timer += delta
+	else:
+		_stuck_timer = maxf(0.0, _stuck_timer - delta * 2.0)
 
 
 func _start_attack() -> void:
 	_is_attacking = true
 	_attack_elapsed = 0.0
 	_attack_hit_sent = false
+	var atk_speed := 1.25 if zombie_type == ZombieType.HEAVY else 1.55
+	_play_anim("Attack", atk_speed, 0.10, true)
 	if not growl_audio.playing:
 		growl_audio.play()
 
 
 func _process_attack(delta: float, current_dist: float) -> void:
 	_attack_elapsed += delta
-	var windup := 0.42 if zombie_type == ZombieType.HEAVY else 0.24
-	var total := 0.72 if zombie_type == ZombieType.HEAVY else 0.48
+	var impact_t := 0.44 if zombie_type == ZombieType.HEAVY else 0.30
+	var total := 0.92 if zombie_type == ZombieType.HEAVY else 0.68
 
-	if _attack_elapsed < windup:
-		var t := _attack_elapsed / windup
-		var raise_ang := lerpf(62.0, 132.0 if zombie_type == ZombieType.HEAVY else 108.0, t)
-		arm_l.rotation.x = deg_to_rad(raise_ang)
-		arm_r.rotation.x = deg_to_rad(raise_ang)
-		elbow_l.rotation.x = deg_to_rad(42.0)
-		elbow_r.rotation.x = deg_to_rad(42.0)
-		spine_pivot.rotation.x = deg_to_rad(lerpf(-10.0, 8.0, t))
-		jaw_pivot.rotation.x = deg_to_rad(lerpf(12.0, 32.0, t))
-	else:
-		var t2 := clampf((_attack_elapsed - windup) / (total - windup), 0.0, 1.0)
-		var slam_ang := lerpf(125.0, 22.0, t2)
-		arm_l.rotation.x = deg_to_rad(slam_ang)
-		arm_r.rotation.x = deg_to_rad(slam_ang)
-		elbow_l.rotation.x = deg_to_rad(lerpf(42.0, 12.0, t2))
-		elbow_r.rotation.x = deg_to_rad(lerpf(42.0, 12.0, t2))
-		spine_pivot.rotation.x = deg_to_rad(lerpf(8.0, -24.0, t2))
-		if not _attack_hit_sent:
-			_attack_hit_sent = true
-			if current_dist <= _attack_range + 0.45:
-				attack_hit_player.emit(_attack_damage, zombie_type == ZombieType.HEAVY)
+	if _attack_elapsed >= impact_t and not _attack_hit_sent:
+		_attack_hit_sent = true
+		if current_dist <= _attack_range + 0.45:
+			attack_hit_player.emit(_attack_damage, zombie_type == ZombieType.HEAVY)
 
 	if _attack_elapsed >= total:
 		_is_attacking = false
 		_attack_timer = _attack_cooldown
-		arm_l.rotation.x = deg_to_rad(62.0)
-		arm_r.rotation.x = deg_to_rad(62.0)
-		jaw_pivot.rotation.x = deg_to_rad(14.0)
 
 
-func take_damage(amount: int, knock_dir: Vector3 = Vector3.ZERO) -> void:
+func take_damage(amount: int, knock_dir: Vector3 = Vector3.ZERO, attack_type: String = "punch") -> void:
 	if is_dead:
 		return
 	hp = maxi(0, hp - amount)
 	_update_health_bar()
-	_hit_flash_timer = 0.16
-	_stagger_timer = 0.14 if zombie_type != ZombieType.HEAVY else 0.09
-	if _flesh_mat:
-		_flesh_mat.emission_enabled = true
-		_flesh_mat.emission = Color(0.85, 0.1, 0.12)
-		_flesh_mat.emission_energy_multiplier = 0.85
+	_hit_flash_timer = 0.18
+	var is_heavy_strike := attack_type == "kick" or attack_type == "double_punch_2"
+	var base_stagger := 0.36 if is_heavy_strike else (0.30 if attack_type == "double_punch_1" else 0.22)
+	_stagger_timer = base_stagger if zombie_type != ZombieType.HEAVY else base_stagger * 0.62
+	for m in _skin_mats:
+		m.emission_enabled = true
+		m.emission = Color(0.85, 0.1, 0.12)
+		m.emission_energy_multiplier = 0.85 if is_heavy_strike else 0.65
 
 	if knock_dir.length() > 0.01:
 		velocity += knock_dir.normalized() * (2.6 if zombie_type == ZombieType.HEAVY else 4.5)
 
 	if hp <= 0:
 		_die()
+	else:
+		_is_attacking = false
+		_play_anim("Hit", 1.15 if is_heavy_strike else 1.6, 0.08, true)
 
 
 func _reset_flash_color() -> void:
-	if _flesh_mat:
-		_flesh_mat.emission_enabled = false
+	for m in _skin_mats:
+		m.emission_enabled = false
 
 
 func _update_health_bar() -> void:
@@ -381,13 +398,5 @@ func _die() -> void:
 	collider.disabled = true
 	bar_root.visible = false
 	growl_audio.play()
-
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.set_ease(Tween.EASE_IN)
-	tw.set_trans(Tween.TRANS_QUAD)
-	tw.tween_property(spine_pivot, "rotation:x", deg_to_rad(-36.0), 0.25)
-	tw.tween_property(model_root, "rotation:x", deg_to_rad(-88.0), 0.48)
-	tw.tween_property(model_root, "position:y", 0.16, 0.48)
-
+	_play_anim("Death", 1.25, 0.10, true)
 	died.emit(self)

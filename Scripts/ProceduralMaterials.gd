@@ -452,3 +452,58 @@ static func _get_or_create_stain_tex() -> Texture2D:
 static func smoothstep_f(edge0: float, edge1: float, x: float) -> float:
 	var t := clampf((x - edge0) / maxf(edge1 - edge0, 0.0001), 0.0, 1.0)
 	return t * t * (3.0 - 2.0 * t)
+
+
+static func create_abandoned_cage03_wall(tint: Color = Color(0.95, 0.98, 1.0)) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.metallic = 0.04
+	mat.roughness = 0.96
+	_apply_pbr_maps(
+		mat,
+		"res://Assets/Textures/cage03_wall_abandoned_albedo.png",
+		"res://Assets/Textures/cage03_wall_abandoned_normal.png",
+		"res://Assets/Textures/cage03_wall_abandoned_rough.png",
+		Vector3(0.28, 0.28, 0.28),
+		1.45,
+		true
+	)
+	return mat
+
+
+static func create_abandoned_cage03_floor(tint: Color = Color(0.95, 0.98, 1.0)) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.metallic = 0.08
+	mat.roughness = 0.92
+	_apply_pbr_maps(
+		mat,
+		"res://Assets/Textures/cage03_floor_abandoned_albedo.png",
+		"res://Assets/Textures/cage03_floor_abandoned_normal.png",
+		"res://Assets/Textures/cage03_floor_abandoned_rough.png",
+		Vector3(0.32, 0.32, 0.32),
+		1.35,
+		true
+	)
+	return mat
+
+
+static func create_grease_decal_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _get_tex("res://Assets/Textures/cage03_grease_decal.png")
+	mat.albedo_color = Color(0.85, 0.88, 0.90, 0.95)
+	mat.roughness = 0.16
+	mat.metallic = 0.12
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+
+static func create_cobweb_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _get_tex("res://Assets/Textures/cage03_cobweb.png")
+	mat.albedo_color = Color(0.82, 0.88, 0.94, 0.78)
+	mat.roughness = 0.95
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat

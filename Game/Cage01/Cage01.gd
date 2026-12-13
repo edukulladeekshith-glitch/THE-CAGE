@@ -13,9 +13,7 @@ var is_door_open: bool = false
 var console_activated: bool = false
 var cage_completed: bool = false
 var player_in_console_zone: bool = false
-var camera_pitch: float = 0.0
 var holo_time: float = 0.0
-var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 
 var _holo_screen_mat: ShaderMaterial
 var _holo_ring_mat: ShaderMaterial
@@ -23,7 +21,7 @@ var _conduit_mat: ShaderMaterial
 var _door_strip_mat: StandardMaterial3D
 
 @onready var player: CharacterBody3D = $Player
-@onready var camera: Camera3D = $Player/FP_Camera
+var camera: Camera3D
 @onready var console: Area3D = $Console
 @onready var console_screen: MeshInstance3D = $Console/ConsoleScreen
 @onready var console_sound: AudioStreamPlayer3D = $Console/Console_Sound
@@ -79,10 +77,12 @@ func _ready() -> void:
 
 	player.position = Vector3(0.0, 0.0, 0.0)
 	player.rotation = Vector3.ZERO
-	camera_pitch = 0.0
-	camera.rotation = Vector3.ZERO
-	camera.fov = 75.0
-	camera.current = true
+	player.move_speed = player_speed
+	player.allow_flashlight = false
+	player.set_input_locked(false)
+	camera = player.get_camera()
+	if camera:
+		camera.current = true
 
 	console.body_entered.connect(_on_player_near_console)
 	console.body_exited.connect(_on_player_left_console)
@@ -90,9 +90,27 @@ func _ready() -> void:
 	exit_zone.body_entered.connect(_on_exit_zone_entered)
 	completion_overlay.visible = false
 	GameState.is_transitioning = false
+	GameState.current_cage = 1
+	GameState.configure_mobile_controls({
+		"cage": 1,
+		"gameplay_active": true,
+		"interact_visible": true,
+		"interact_label": "USE",
+		"interact_highlighted": false,
+		"flashlight_visible": false,
+		"combat_visible": false,
+		"custom_actions": [],
+	})
+	if not GameState.mobile_action_triggered.is_connected(_on_mobile_action_triggered):
+		GameState.mobile_action_triggered.connect(_on_mobile_action_triggered)
 
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if GameState.is_mobile_controls_active() else Input.MOUSE_MODE_CAPTURED)
 	print("Cage 01: The Intro Chamber - Ready!")
+
+
+func _on_mobile_action_triggered(action_name: String) -> void:
+	if action_name == "interact" and not cage_completed and not console_activated and _is_player_near_console():
+		_on_console_activated()
 
 
 func _apply_procedural_materials() -> void:
@@ -199,28 +217,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if cage_completed:
 		return
 
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
-			if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-				Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-			else:
-				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-			return
-
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED and not cage_completed:
-			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-			return
-
-	if not cage_completed and event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		player.rotate_y(-event.relative.x * mouse_sensitivity)
-		camera_pitch = clampf(
-			camera_pitch - event.relative.y * mouse_sensitivity,
-			deg_to_rad(-80.0),
-			deg_to_rad(80.0)
-		)
-		camera.rotation.x = camera_pitch
-
 	if not console_activated and _is_player_near_console():
 		if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 			_on_console_activated()
@@ -237,36 +233,18 @@ func _process(delta: float) -> void:
 	if console_activated or cage_completed:
 		interact_prompt.visible = false
 		reticle.modulate = Color(0.88, 0.95, 1.0, 0.7)
+		GameState.set_mobile_interact_state(false)
 		return
 
 	var near := _is_player_near_console()
 	interact_prompt.visible = near
+	GameState.set_mobile_interact_state(true, "ACTIVATE" if near else "USE", near)
 	if near:
 		var pulse := 0.85 + 0.15 * sin(holo_time * 5.0)
 		interact_prompt.modulate = Color(1.0, 1.0, 1.0, pulse)
 		reticle.modulate = Color(0.25, 0.78, 1.0, 1.0)
 	else:
 		reticle.modulate = Color(0.88, 0.95, 1.0, 0.65)
-
-
-func _physics_process(delta: float) -> void:
-	if cage_completed:
-		return
-
-	if not player.is_on_floor():
-		player.velocity.y -= gravity * delta
-	else:
-		player.velocity.y = 0.0
-
-	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
-	var direction := player.global_transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)
-	direction.y = 0.0
-	if direction.length() > 0.0:
-		direction = direction.normalized()
-
-	player.velocity.x = direction.x * player_speed
-	player.velocity.z = direction.z * player_speed
-	player.move_and_slide()
 
 
 func _is_player_near_console() -> bool:
@@ -358,6 +336,9 @@ func _on_door_animation_finished(anim_name: StringName) -> void:
 func _on_exit_zone_entered(body: Node3D) -> void:
 	if body == player and is_door_open and not cage_completed:
 		cage_completed = true
+		exit_zone.set_deferred("monitoring", false)
+		player.set_input_locked(true)
+		GameState.set_mobile_gameplay_active(false)
 		interact_prompt.visible = false
 		$UI/HUD/HeaderPanel.visible = false
 		$UI/HUD/Controls_Hint.visible = false

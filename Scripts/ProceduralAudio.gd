@@ -467,3 +467,34 @@ static func create_industrial_drip_ambience() -> AudioStreamWAV:
 		var w := float(i) / float(fade_len)
 		samples[i] = lerpf(samples[sample_count - fade_len + i], samples[i], w)
 	return _samples_to_wav(samples, AudioStreamWAV.LOOP_FORWARD)
+
+
+static func create_block_impact() -> AudioStreamWAV:
+	var duration := 0.16
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6611
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var damped := sin(TAU * 165.0 * t * exp(-t * 4.5)) * exp(-t * 28.0) * 0.62
+		var guard_tap := rng.randf_range(-1.0, 1.0) * exp(-t * 45.0) * 0.18
+		samples[i] = clampf(damped + guard_tap, -0.95, 0.95)
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
+
+
+static func create_dodge_whoosh() -> AudioStreamWAV:
+	var duration := 0.22
+	var sample_count := int(MIX_RATE * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6623
+	var lp := 0.0
+	for i in range(sample_count):
+		var t := float(i) / float(MIX_RATE)
+		var env := sin(clampf(t / duration, 0.0, 1.0) * PI)
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.18)
+		samples[i] = clampf(lp * env * 0.42, -0.95, 0.95)
+	return _samples_to_wav(samples, AudioStreamWAV.LOOP_DISABLED)
