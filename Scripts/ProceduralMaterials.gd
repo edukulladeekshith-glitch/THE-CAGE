@@ -20,6 +20,10 @@ const TEX_PAPER_ROUGH := "res://Assets/Textures/paper_roughness.png"
 static var _tex_cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_tex_cache.clear()
+
+
 static func _get_tex(path: String) -> Texture2D:
 	if _tex_cache.has(path):
 		return _tex_cache[path] as Texture2D

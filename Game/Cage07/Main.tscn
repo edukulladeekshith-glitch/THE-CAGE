@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Game/Cage07/Cage07.gd" id="1_c7"]
+[ext_resource type="PackedScene" path="res://Scripts/Core/PlayerController.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://UI/CoinHUD.tscn" id="3_coinhud"]
+[ext_resource type="PackedScene" path="res://UI/CompletionRewardOverlay.tscn" id="4_comp"]
+
+[sub_resource type="Environment" id="Environment_copy"]
+background_mode = 1
+background_color = Color(0.05, 0.07, 0.10, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.24, 0.28, 0.34, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.36
+glow_bloom = 0.10
+fog_enabled = true
+fog_light_color = Color(0.10, 0.14, 0.18, 1)
+fog_density = 0.008
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_c7")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_copy")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.35, 0.35, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 12, 0)
+light_energy = 0.08
+shadow_enabled = false
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 14.8)
+
+[node name="UI" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="CoinHUD" parent="UI" instance=ExtResource("3_coinhud")]
+
+[node name="Completion_Overlay" parent="UI" instance=ExtResource("4_comp")]

@@ -7,6 +7,9 @@ const ProceduralAudio = preload("res://Scripts/ProceduralAudio.gd")
 const ProceduralMaterials = preload("res://Scripts/ProceduralMaterials.gd")
 
 const PUNCH_DAMAGE: int = 20
+const CROSS_DAMAGE: int = 25
+const HOOK_DAMAGE: int = 25
+const UPPERCUT_DAMAGE: int = 28
 const KICK_DAMAGE: int = 30
 const DOUBLE_PUNCH_STRIKE_DAMAGE: int = 20
 
@@ -14,9 +17,11 @@ const PUNCH_RANGE: float = 2.45
 const KICK_RANGE: float = 2.65
 const DOUBLE_PUNCH_RANGE: float = 2.5
 
-const PUNCH_COOLDOWN: float = 0.42
+const PUNCH_COOLDOWN: float = 0.38
+const CROSS_COOLDOWN: float = 0.44
+const HOOK_COOLDOWN: float = 0.46
 const KICK_COOLDOWN: float = 0.60
-const DOUBLE_PUNCH_COOLDOWN: float = 0.72
+const DOUBLE_PUNCH_COOLDOWN: float = 0.70
 const DODGE_COOLDOWN: float = 0.85
 
 const RIGHT_IDLE_POS: Vector3 = Vector3(0.32, -0.28, -0.22)
@@ -34,7 +39,9 @@ var _hit_1_done: bool = false
 var _hit_2_done: bool = false
 var _current_attack_type: String = ""
 var _attack_elapsed: float = 0.0
-var _attack_duration: float = 0.34
+var _attack_duration: float = 0.38
+var _queued_combo_cross: bool = false
+var _last_jab_msec: int = -10000
 var _idle_phase: float = 0.0
 var _punch_combo_step: int = 0
 var _kick_combo_step: int = 0
@@ -97,8 +104,14 @@ func _ready() -> void:
 func _on_mobile_action_triggered(action_name: String) -> void:
 	if not combat_enabled or _player == null or _player.input_locked:
 		return
-	if action_name == "punch":
-		perform_punch()
+	if action_name == "jab":
+		perform_jab()
+	elif action_name == "cross":
+		perform_cross()
+	elif action_name == "hook":
+		perform_hook()
+	elif action_name == "uppercut":
+		perform_uppercut()
 	elif action_name == "kick":
 		perform_kick()
 	elif action_name == "double_punch":
@@ -172,7 +185,10 @@ func _process(delta: float) -> void:
 	if is_attacking:
 		_attack_elapsed += delta
 		cam_target_roll = _process_attack_windows()
-		if _attack_elapsed >= _attack_duration:
+		if _queued_combo_cross and _current_attack_type == "jab" and _hit_1_done and _attack_elapsed >= 0.16:
+			_queued_combo_cross = false
+			_launch_combo_cross()
+		elif _attack_elapsed >= _attack_duration:
 			_finish_attack()
 
 	if cam:
@@ -187,13 +203,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_A or event.keycode == KEY_A:
-			perform_punch()
+			perform_jab()
 			get_viewport().set_input_as_handled()
 		elif event.physical_keycode == KEY_S or event.keycode == KEY_S:
 			perform_kick()
 			get_viewport().set_input_as_handled()
 		elif event.physical_keycode == KEY_D or event.keycode == KEY_D:
-			perform_double_punch()
+			perform_cross()
+			get_viewport().set_input_as_handled()
+		elif event.physical_keycode == KEY_Z or event.keycode == KEY_Z:
+			perform_hook()
+			get_viewport().set_input_as_handled()
+		elif event.physical_keycode == KEY_X or event.keycode == KEY_X:
+			perform_uppercut()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("dodge"):
 			perform_dodge()
@@ -201,7 +223,32 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func perform_punch() -> bool:
-	return _start_attack("punch", 0.36, PUNCH_COOLDOWN)
+	return perform_jab()
+
+
+func perform_jab() -> bool:
+	return _start_attack("jab", 0.38, PUNCH_COOLDOWN)
+
+
+func perform_cross() -> bool:
+	if not combat_enabled or _player == null or _player.input_locked:
+		return false
+	# A followed by D chains seamlessly into the Jab-Cross combination
+	if is_attacking and _current_attack_type == "jab":
+		if _hit_1_done and _attack_elapsed >= 0.15:
+			_queued_combo_cross = false
+			return _launch_combo_cross()
+		_queued_combo_cross = true
+		return true
+	return _start_attack("cross", 0.46, CROSS_COOLDOWN)
+
+
+func perform_hook() -> bool:
+	return _start_attack("hook", 0.46, HOOK_COOLDOWN)
+
+
+func perform_uppercut() -> bool:
+	return _start_attack("uppercut", 0.48, HOOK_COOLDOWN)
 
 
 func perform_kick() -> bool:
@@ -209,7 +256,7 @@ func perform_kick() -> bool:
 
 
 func perform_double_punch() -> bool:
-	return _start_attack("double_punch", 0.56, DOUBLE_PUNCH_COOLDOWN)
+	return _start_attack("double_punch", 0.64, DOUBLE_PUNCH_COOLDOWN)
 
 
 func perform_dodge() -> bool:
@@ -250,7 +297,9 @@ func perform_dodge() -> bool:
 		_player.get_protagonist_rig().play_action(dodge_clip, 0.34)
 	dodged.emit()
 
-	get_tree().create_timer(0.28).timeout.connect(func():
+	var tw_dodge := create_tween()
+	tw_dodge.tween_interval(0.28)
+	tw_dodge.tween_callback(func():
 		is_dodging = false
 	)
 	return true
@@ -273,6 +322,7 @@ func _start_attack(attack_type: String, dur: float, cd: float) -> bool:
 
 	is_attacking = true
 	is_blocking = false
+	_queued_combo_cross = false
 	_hit_1_done = false
 	_hit_2_done = false
 	_current_attack_type = attack_type
@@ -280,16 +330,23 @@ func _start_attack(attack_type: String, dur: float, cd: float) -> bool:
 	_attack_elapsed = 0.0
 	_cooldown_timer = cd
 	swing_sound.play()
+	if attack_type == "jab":
+		_last_jab_msec = now
 
 	if _player and _player.has_method("get_protagonist_rig") and _player.get_protagonist_rig():
 		var rig: Node3D = _player.get_protagonist_rig()
-		if attack_type == "punch":
-			var punch_clips := ["Punch_Jab", "Punch_Cross", "Punch_Hook", "Punch_Uppercut"]
-			var clip: String = punch_clips[_punch_combo_step % punch_clips.size()]
-			_punch_combo_step = (_punch_combo_step + 1) % punch_clips.size()
-			var p_dur := 0.36 if clip == "Punch_Jab" else (0.40 if clip == "Punch_Cross" else 0.44)
-			_attack_duration = p_dur
-			rig.play_action(clip, p_dur)
+		if attack_type == "jab" or attack_type == "punch":
+			_attack_duration = 0.38
+			rig.play_action("Punch_Jab", 0.38)
+		elif attack_type == "cross":
+			_attack_duration = 0.46
+			rig.play_action("Punch_Cross", 0.46)
+		elif attack_type == "hook":
+			_attack_duration = 0.46
+			rig.play_action("Punch_Hook", 0.46)
+		elif attack_type == "uppercut":
+			_attack_duration = 0.48
+			rig.play_action("Punch_Uppercut", 0.48)
 		elif attack_type == "kick":
 			var kick_clips := ["Kick_Front", "Kick_Roundhouse"]
 			var kclip: String = kick_clips[_kick_combo_step % kick_clips.size()]
@@ -298,7 +355,23 @@ func _start_attack(attack_type: String, dur: float, cd: float) -> bool:
 			_attack_duration = k_dur
 			rig.play_action(kclip, k_dur)
 		elif attack_type == "double_punch":
-			rig.play_action("Double_Punch", 0.56)
+			_attack_duration = 0.64
+			rig.play_action("Double_Punch", 0.64)
+	return true
+
+
+func _launch_combo_cross() -> bool:
+	is_attacking = true
+	is_blocking = false
+	_hit_1_done = false
+	_hit_2_done = false
+	_current_attack_type = "combo_cross"
+	_attack_duration = 0.42
+	_attack_elapsed = 0.0
+	_cooldown_timer = CROSS_COOLDOWN
+	swing_sound.play()
+	if _player and _player.has_method("get_protagonist_rig") and _player.get_protagonist_rig():
+		_player.get_protagonist_rig().play_action("Punch_Combo_Cross", 0.42)
 	return true
 
 
@@ -306,11 +379,26 @@ func _process_attack_windows() -> float:
 	var p := clampf(_attack_elapsed / maxf(_attack_duration, 0.01), 0.0, 1.0)
 	var cam_roll := 0.0
 
-	if _current_attack_type == "punch":
-		cam_roll = deg_to_rad(1.8 * sin(p * PI))
-		if not _hit_1_done and p >= 0.42:
+	if _current_attack_type == "jab" or _current_attack_type == "punch":
+		cam_roll = deg_to_rad(-1.6 * sin(p * PI))
+		if not _hit_1_done and p >= 0.40:
 			_hit_1_done = true
-			_perform_hit_check(PUNCH_DAMAGE, PUNCH_RANGE, "punch", false)
+			_perform_hit_check(PUNCH_DAMAGE, PUNCH_RANGE, "jab", false, 0.45)
+	elif _current_attack_type == "cross" or _current_attack_type == "combo_cross":
+		cam_roll = deg_to_rad(2.2 * sin(p * PI))
+		if not _hit_1_done and p >= 0.40:
+			_hit_1_done = true
+			_perform_hit_check(CROSS_DAMAGE, PUNCH_RANGE, _current_attack_type, true, 1.0)
+	elif _current_attack_type == "hook":
+		cam_roll = deg_to_rad(2.4 * sin(p * PI))
+		if not _hit_1_done and p >= 0.43:
+			_hit_1_done = true
+			_perform_hit_check(HOOK_DAMAGE, PUNCH_RANGE, "hook", true, 0.9)
+	elif _current_attack_type == "uppercut":
+		cam_roll = deg_to_rad(2.0 * sin(p * PI))
+		if not _hit_1_done and p >= 0.44:
+			_hit_1_done = true
+			_perform_hit_check(UPPERCUT_DAMAGE, PUNCH_RANGE, "uppercut", true, 1.1)
 	elif _current_attack_type == "kick":
 		cam_roll = deg_to_rad(-2.2 * sin(p * PI))
 		if not _hit_1_done and p >= 0.44:
@@ -321,20 +409,21 @@ func _process_attack_windows() -> float:
 			cam_roll = deg_to_rad(-2.0 * sin(p * 2.0 * PI))
 			if not _hit_1_done and p >= 0.22:
 				_hit_1_done = true
-				_perform_hit_check(DOUBLE_PUNCH_STRIKE_DAMAGE, DOUBLE_PUNCH_RANGE, "double_punch_1", false, 0.1)
+				_perform_hit_check(DOUBLE_PUNCH_STRIKE_DAMAGE, DOUBLE_PUNCH_RANGE, "double_punch_1", false, 0.25)
 		else:
 			if p >= 0.5 and p < 0.56 and not swing_sound.playing:
 				swing_sound.play()
 			cam_roll = deg_to_rad(2.2 * sin((p - 0.5) * 2.0 * PI))
-			if not _hit_2_done and p >= 0.70:
+			if not _hit_2_done and p >= 0.69:
 				_hit_2_done = true
-				_perform_hit_check(DOUBLE_PUNCH_STRIKE_DAMAGE, DOUBLE_PUNCH_RANGE, "double_punch_2", true, 1.0)
+				_perform_hit_check(CROSS_DAMAGE, DOUBLE_PUNCH_RANGE, "double_punch_2", true, 1.0)
 
 	return cam_roll
 
 
 func _finish_attack() -> void:
 	is_attacking = false
+	_queued_combo_cross = false
 	_hit_1_done = false
 	_hit_2_done = false
 

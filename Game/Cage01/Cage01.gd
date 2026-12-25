@@ -53,6 +53,15 @@ var camera: Camera3D
 
 
 func _ready() -> void:
+	var vp := get_viewport()
+	if vp:
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		vp.positional_shadow_atlas_size = 0
+		vp.scaling_3d_scale = 0.78
+	var world_env := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world_env and world_env.environment:
+		world_env.environment.sdfgi_enabled = false
+		world_env.environment.ssao_enabled = false
 	_setup_input_actions()
 	_apply_procedural_materials()
 	_setup_procedural_audio()

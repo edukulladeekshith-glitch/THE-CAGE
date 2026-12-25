@@ -1,0 +1,65 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://UI/CharacterShowcase.gd" id="1_character_showcase_gd"]
+
+[sub_resource type="Environment" id="Environment_lobby3d"]
+background_mode = 1
+background_color = Color(0.03, 0.04, 0.07, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.38, 0.48, 0.62, 1)
+ambient_light_energy = 0.72
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.42
+glow_bloom = 0.12
+fog_enabled = true
+fog_light_color = Color(0.05, 0.08, 0.12, 1)
+fog_density = 0.032
+
+[node name="CharacterShowcase" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_character_showcase_gd")
+
+[node name="LobbyWorld" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="LobbyWorld"]
+environment = SubResource("Environment_lobby3d")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="LobbyWorld"]
+transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 0, 4.2, 3.0)
+light_color = Color(0.88, 0.94, 1, 1)
+light_energy = 1.45
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 14.0
+
+[node name="HeroSpot" type="SpotLight3D" parent="LobbyWorld"]
+transform = Transform3D(1, 0, 0, 0, 0.766, 0.643, 0, -0.643, 0.766, 0, 3.1, 2.2)
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 3.2
+spot_range = 8.0
+spot_angle = 42.0
+
+[node name="WarningLight" type="OmniLight3D" parent="LobbyWorld"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 2.4, -2.2)
+light_color = Color(1, 0.28, 0.18, 1)
+light_energy = 2.2
+omni_range = 8.5
+
+[node name="RimLight" type="OmniLight3D" parent="LobbyWorld"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 1.8, -1.6)
+light_color = Color(0.28, 0.82, 1, 1)
+light_energy = 1.85
+omni_range = 7.5
+
+[node name="Camera3D" type="Camera3D" parent="LobbyWorld"]
+transform = Transform3D(1, 0, 0, 0, 0.99, 0.139, 0, -0.139, 0.99, 0, 1.32, 3.25)
+current = true
+fov = 40.0
+
+[node name="PlayerNode" type="Node3D" parent="LobbyWorld"]

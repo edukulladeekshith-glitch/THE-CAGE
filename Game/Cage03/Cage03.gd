@@ -104,6 +104,10 @@ var _drip_audio: AudioStreamPlayer
 func _ready() -> void:
 	GameState.ensure_input_actions()
 	GameState.is_transitioning = false
+	var vp := get_viewport()
+	if vp:
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		vp.scaling_3d_scale = 0.85
 	_apply_cage03_materials()
 	_build_industrial_decay()
 	_setup_audio()

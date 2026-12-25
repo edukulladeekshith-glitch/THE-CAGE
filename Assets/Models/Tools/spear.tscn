@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3 uid="uid://spear"]
+
+[ext_resource type="Script" path="res://Game/Cage05/Spear.gd" id="1_spear_script"]
+
+[node name="Spear" type="RigidBody3D"]
+script = ExtResource("1_spear_script")
+rotation_degrees = Vector3(90, 0, 0)

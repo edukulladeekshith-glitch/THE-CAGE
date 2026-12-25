@@ -7,23 +7,49 @@ signal mobile_action_triggered(action_name: String)
 signal mobile_context_changed(config: Dictionary)
 signal mobile_mode_changed(visible_now: bool)
 signal camera_mode_changed(mode: String)
+signal controller_settings_changed()
+signal profile_changed(profile_id: String, username: String)
+
+const ProfileManager = preload("res://Scripts/Core/ProfileManager.gd")
 
 const STARTING_CREDITS: int = 100
+const TEMPORARY_SESSION_ONLY_RESET_ON_LAUNCH: bool = false
+const PROFILE_SELECTION_SCENE: String = "res://UI/ProfileSelection.tscn"
 const CAGE01_SCENE: String = "res://Game/Cage01/Main.tscn"
 const CAGE02_SCENE: String = "res://Game/Cage02/Main.tscn"
 const CAGE03_SCENE: String = "res://Game/Cage03/Main.tscn"
 const CAGE04_SCENE: String = "res://Game/Cage04/Main.tscn"
 const CAGE05_SCENE: String = "res://Game/Cage05/Main.tscn"
+const CAGE06_SCENE: String = "res://Game/Cage06/Main.tscn"
+const CAGE07_SCENE: String = "res://Game/Cage07/Main.tscn"
+const DASHBOARD_SCENE: String = "res://UI/MainDashboard.tscn"
 const SAVE_PATH: String = "user://the_cage_save.json"
 const MOBILE_CONTROLS_SCENE: String = "res://UI/MobileControls.tscn"
 
 var save_file_path: String = SAVE_PATH
+var active_profile_id: String = ""
+var active_profile_username: String = ""
+var last_profile_error: String = ""
+var last_profile_recovered: bool = false
 
 # Global mobile / touch control shared state
 var mobile_mode_override: String = "auto" # "auto" | "force_on" | "force_off"
 var camera_mode: String = "mode_a" # "mode_a" (Free Fire wide 3P) | "mode_b" (RE4 over-shoulder)
 var touch_detected: bool = false
+var mouse_sensitivity: float = 0.0025
 var touch_look_sensitivity: float = 0.0048
+var joystick_sensitivity: float = 1.0
+var invert_camera_y: bool = false
+var mobile_button_scale: float = 1.0
+var mobile_layout_preset: String = "standard" # "standard" | "compact" | "left_handed"
+var custom_keybinds: Dictionary = {
+	"crouch": KEY_CTRL,
+	"jump": KEY_SPACE,
+	"dodge_roll": KEY_V,
+	"reload": KEY_R,
+	"interact": KEY_E,
+	"toggle_camera": KEY_C,
+}
 var virtual_move_vector: Vector2 = Vector2.ZERO
 var _pending_touch_look_delta: Vector2 = Vector2.ZERO
 var _held_mobile_actions: Dictionary = {}
@@ -47,6 +73,9 @@ const CAGE_REWARDS: Dictionary = {
 	2: 100,
 	3: 150,
 	4: 200,
+	5: 250,
+	6: 300,
+	7: 400,
 }
 
 var credits: int = STARTING_CREDITS
@@ -56,20 +85,30 @@ var cage01_completed: bool = false
 var cage02_completed: bool = false
 var cage03_completed: bool = false
 var cage04_completed: bool = false
+var cage06_completed: bool = false
+var cage07_completed: bool = false
 var unlocked_cages: Dictionary = {
 	1: true,
 	2: false,
 	3: false,
 	4: false,
+	5: false,
+	6: false,
+	7: false,
 }
 var rewards_claimed: Dictionary = {
 	1: false,
 	2: false,
 	3: false,
 	4: false,
+	5: false,
+	6: false,
+	7: false,
 }
 var cage02_clue_purchased: bool = false
 var cage03_clue_purchased: bool = false
+var cage06_clue_used: bool = false
+var cage07_clue_used: bool = false
 var has_flashlight: bool = true
 var is_transitioning: bool = false
 
@@ -91,6 +130,15 @@ var cage04_return_rotation_y: float = 0.0
 var cage04_has_return_transform: bool = false
 var cage04_flashlight_on: bool = false
 
+# Cage 5 persistent state
+var cage05_completed: bool = false
+var cage05_spear_obtained: bool = false
+var cage05_gate_closed: bool = false
+var cage05_dragon_defeated: bool = false
+var cage05_bow_purchased: bool = false
+var cage05_bow_package: String = ""
+var cage05_arrows_remaining: int = 0
+
 
 func _ready() -> void:
 	var env_save := OS.get_environment("THE_CAGE_SAVE_PATH")
@@ -99,8 +147,109 @@ func _ready() -> void:
 	ensure_input_actions()
 	if OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS":
 		touch_detected = true
-	load_progress()
+	if TEMPORARY_SESSION_ONLY_RESET_ON_LAUNCH:
+		reset_progress(false)
+	elif not env_save.is_empty():
+		if not load_progress():
+			reset_progress(false)
+			save_progress()
+	else:
+		ProfileManager.check_and_backup_legacy_saves()
+		var last_pid := ProfileManager.get_last_active_profile_id()
+		if not last_pid.is_empty() and DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(ProfileManager.get_profile_dir(last_pid))):
+			# F6 direct-scene convenience: bind to last active profile without auto-entering dashboard
+			activate_profile(last_pid)
+		else:
+			reset_progress(false)
 	call_deferred("_mount_mobile_controls")
+
+
+func _exit_tree() -> void:
+	var pm := load("res://Scripts/ProceduralMaterials.gd")
+	if pm and pm.has_method("clear_cache"):
+		pm.clear_cache()
+
+
+func open_dashboard() -> void:
+	if is_transitioning:
+		return
+	if ResourceLoader.exists(DASHBOARD_SCENE):
+		is_transitioning = true
+		call_deferred("_deferred_change_scene", DASHBOARD_SCENE)
+
+
+func open_profile_selection() -> void:
+	if is_transitioning:
+		return
+	if ResourceLoader.exists(PROFILE_SELECTION_SCENE):
+		is_transitioning = true
+		call_deferred("_deferred_change_scene", PROFILE_SELECTION_SCENE)
+
+
+func get_active_profile_cage06_save_path() -> String:
+	if not active_profile_id.is_empty():
+		return ProfileManager.get_cage06_save_path(active_profile_id)
+	return "user://the_cage06_checkpoint.json"
+
+
+func get_active_profile_cage07_save_path() -> String:
+	if not active_profile_id.is_empty():
+		return ProfileManager.get_cage07_save_path(active_profile_id)
+	return "user://the_cage07_checkpoint.json"
+
+
+func activate_profile(profile_id: String) -> bool:
+	last_profile_error = ""
+	last_profile_recovered = false
+	if profile_id.is_empty():
+		last_profile_error = "No profile ID specified."
+		return false
+	var meta := {}
+	for p in ProfileManager.list_profiles():
+		if str(p.get("id", "")) == profile_id:
+			meta = p
+			break
+	if meta.is_empty():
+		last_profile_error = "Profile '%s' not found." % profile_id
+		return false
+	# Always clear in-memory state first so no previous profile's data can bleed over
+	reset_progress(false)
+	active_profile_id = profile_id
+	active_profile_username = str(meta.get("username", profile_id))
+	save_file_path = ProfileManager.get_progress_save_path(profile_id)
+	ProfileManager.set_last_active_profile_id(profile_id)
+	var loaded := load_progress()
+	if loaded:
+		ProfileManager.sync_profile_snapshot(active_profile_id, self)
+	elif not last_profile_error.is_empty():
+		# Both primary and backup are corrupted: never silently initialize as a new player
+		active_profile_id = ""
+		active_profile_username = ""
+		return false
+	else:
+		# Genuinely new profile (neither primary nor .bak exists)
+		reset_progress(false)
+		save_progress()
+	credits_changed.emit(credits)
+	profile_changed.emit(active_profile_id, active_profile_username)
+	return true
+
+
+func new_game_for_active_profile() -> void:
+	reset_progress(false)
+	if not active_profile_id.is_empty():
+		for cp in [
+			ProfileManager.get_progress_save_path(active_profile_id),
+			ProfileManager.get_progress_save_path(active_profile_id) + ".bak",
+			ProfileManager.get_cage06_save_path(active_profile_id),
+			ProfileManager.get_cage06_save_path(active_profile_id) + ".bak",
+			ProfileManager.get_cage07_save_path(active_profile_id),
+			ProfileManager.get_cage07_save_path(active_profile_id) + ".bak",
+		]:
+			if FileAccess.file_exists(cp):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(cp))
+	save_progress()
+	credits_changed.emit(credits)
 
 
 func ensure_input_actions() -> void:
@@ -113,6 +262,14 @@ func ensure_input_actions() -> void:
 	_ensure_key_action("dodge", [KEY_SPACE])
 	_ensure_key_action("block", [KEY_SHIFT])
 	_ensure_key_action("toggle_camera", [KEY_C])
+	_ensure_key_action("throw_spear", [KEY_Q])
+	_ensure_key_action("crouch", [KEY_CTRL])
+	_ensure_key_action("jump", [KEY_SPACE])
+	_ensure_key_action("dodge_roll", [KEY_V, KEY_ALT])
+	_ensure_key_action("reload", [KEY_R])
+	_ensure_key_action("weapon_1", [KEY_1])
+	_ensure_key_action("weapon_2", [KEY_2])
+	_ensure_key_action("weapon_3", [KEY_3])
 
 
 func _ensure_key_action(action_name: String, keys: Array[Key]) -> void:
@@ -135,7 +292,28 @@ func get_coins() -> int:
 
 
 func get_cage_reward(cage_num: int) -> int:
-	return int(CAGE_REWARDS.get(cage_num, 0))
+	var base := int(CAGE_REWARDS.get(cage_num, 0))
+	if cage_num == 6 and cage06_clue_used:
+		return int(base / 2)
+	if cage_num == 7 and cage07_clue_used:
+		return int(base / 2)
+	return base
+
+
+func mark_episode_clue_used(cage_num: int) -> void:
+	if cage_num == 6:
+		cage06_clue_used = true
+	elif cage_num == 7:
+		cage07_clue_used = true
+	save_progress()
+
+
+func is_episode_clue_used(cage_num: int) -> bool:
+	if cage_num == 6:
+		return cage06_clue_used
+	if cage_num == 7:
+		return cage07_clue_used
+	return false
 
 
 func is_reward_claimed(cage_num: int) -> bool:
@@ -145,13 +323,13 @@ func is_reward_claimed(cage_num: int) -> bool:
 func is_cage_unlocked(cage_num: int) -> bool:
 	if cage_num <= 1:
 		return true
-	if cage_num > 4:
+	if cage_num > 7:
 		return false
 	return bool(unlocked_cages.get(cage_num, false)) and cage_num <= highest_unlocked_cage
 
 
 func unlock_cage(cage_num: int) -> void:
-	if cage_num < 1 or cage_num > 4:
+	if cage_num < 1 or cage_num > 7:
 		return
 	unlocked_cages[cage_num] = true
 	highest_unlocked_cage = maxi(highest_unlocked_cage, cage_num)
@@ -166,6 +344,12 @@ func get_cage_number_for_scene(scene_path: String) -> int:
 		return 3
 	if scene_path == CAGE04_SCENE:
 		return 4
+	if scene_path == CAGE05_SCENE:
+		return 5
+	if scene_path == CAGE06_SCENE:
+		return 6
+	if scene_path == CAGE07_SCENE:
+		return 7
 	return 0
 
 
@@ -178,6 +362,12 @@ func is_cage_completed(cage_num: int) -> bool:
 		return cage03_completed
 	if cage_num == 4:
 		return cage04_completed
+	if cage_num == 5:
+		return cage05_completed
+	if cage_num == 6:
+		return cage06_completed
+	if cage_num == 7:
+		return cage07_completed
 	return false
 
 
@@ -190,21 +380,29 @@ func mark_cage_completed(cage_num: int) -> void:
 		cage03_completed = true
 	elif cage_num == 4:
 		cage04_completed = true
+	elif cage_num == 5:
+		cage05_completed = true
+	elif cage_num == 6:
+		cage06_completed = true
+	elif cage_num == 7:
+		cage07_completed = true
 	cage_completed.emit(cage_num)
 	save_progress()
 
 
 func claim_cage_reward(cage_num: int) -> int:
 	if is_reward_claimed(cage_num):
-		if cage_num >= 1 and cage_num < 4 and is_cage_completed(cage_num):
-			unlock_cage(cage_num + 1)
+		if cage_num >= 1 and cage_num < 7 and is_cage_completed(cage_num):
+			if not is_cage_unlocked(cage_num + 1):
+				unlock_cage(cage_num + 1)
+				save_progress()
 		return 0
 	var amount := get_cage_reward(cage_num)
 	if amount <= 0:
 		return 0
 	rewards_claimed[cage_num] = true
 	credits += amount
-	if cage_num >= 1 and cage_num < 4:
+	if cage_num >= 1 and cage_num < 7:
 		unlock_cage(cage_num + 1)
 	credits_changed.emit(credits)
 	reward_claimed.emit(cage_num, amount, credits)
@@ -256,6 +454,44 @@ func purchase_cage02_clue() -> bool:
 	return purchase_clue(2)
 
 
+func spend_coins(amount: int) -> bool:
+	if amount <= 0 or credits < amount:
+		return false
+	credits -= amount
+	credits_changed.emit(credits)
+	save_progress()
+	return true
+
+
+func purchase_cage05_bow(package_id: String, price: int, arrows: int) -> bool:
+	if cage05_bow_purchased:
+		return false
+	if package_id.is_empty() or price <= 0 or arrows <= 0:
+		return false
+	if credits < price:
+		return false
+	if not spend_coins(price):
+		return false
+	cage05_bow_purchased = true
+	cage05_bow_package = package_id
+	cage05_arrows_remaining = arrows
+	save_progress()
+	return true
+
+
+func consume_cage05_arrow() -> bool:
+	if cage05_arrows_remaining <= 0:
+		return false
+	cage05_arrows_remaining -= 1
+	save_progress()
+	return true
+
+
+func retrieve_cage05_arrow() -> void:
+	cage05_arrows_remaining += 1
+	save_progress()
+
+
 func ensure_cage4_defaults() -> void:
 	if cage04_password.is_empty():
 		cage04_password = "8416"
@@ -266,15 +502,21 @@ func prepare_cage_entry(cage_num: int) -> bool:
 	if cage_num > 1 and not is_cage_unlocked(cage_num):
 		push_warning("GameState: Blocked premature entry to Cage %02d" % cage_num)
 		return false
-	current_cage = clampi(cage_num, 1, 4)
+	current_cage = clampi(cage_num, 1, 7)
 	if cage_num == 2:
 		cage02_clue_purchased = false
 	elif cage_num == 3:
 		cage03_clue_purchased = false
+	elif cage_num == 6:
+		cage06_clue_used = false
+	elif cage_num == 7:
+		cage07_clue_used = false
 	elif cage_num == 4:
 		reset_cage4_for_replay(false)
 		if cage04_password.is_empty():
 			cage04_password = "8416"
+	elif cage_num == 5:
+		reset_cage5_for_replay(false)
 	save_progress()
 	return true
 
@@ -305,7 +547,20 @@ func reset_cage4_for_replay(persist: bool = true) -> void:
 		save_progress()
 
 
+func reset_cage5_for_replay(persist: bool = true) -> void:
+	cage05_spear_obtained = false
+	cage05_gate_closed = false
+	cage05_dragon_defeated = false
+	cage05_bow_purchased = false
+	cage05_bow_package = ""
+	cage05_arrows_remaining = 0
+	if persist:
+		save_progress()
+
+
 func save_progress() -> void:
+	if TEMPORARY_SESSION_ONLY_RESET_ON_LAUNCH:
+		return
 	var claimed_dict := {}
 	for k in rewards_claimed.keys():
 		claimed_dict[str(k)] = bool(rewards_claimed[k])
@@ -322,8 +577,13 @@ func save_progress() -> void:
 		"cage02_completed": cage02_completed,
 		"cage03_completed": cage03_completed,
 		"cage04_completed": cage04_completed,
+		"cage05_completed": cage05_completed,
+		"cage06_completed": cage06_completed,
+		"cage07_completed": cage07_completed,
 		"cage02_clue_purchased": cage02_clue_purchased,
 		"cage03_clue_purchased": cage03_clue_purchased,
+		"cage06_clue_used": cage06_clue_used,
+		"cage07_clue_used": cage07_clue_used,
 		"cage04_zombie_completed": cage04_zombie_completed,
 		"cage04_electrical_completed": cage04_electrical_completed,
 		"cage04_has_hammer": cage04_has_hammer,
@@ -338,23 +598,32 @@ func save_progress() -> void:
 		"cage04_return_rotation_y": cage04_return_rotation_y,
 		"cage04_has_return_transform": cage04_has_return_transform,
 		"cage04_flashlight_on": cage04_flashlight_on,
+		"cage05_spear_obtained": cage05_spear_obtained,
+		"cage05_gate_closed": cage05_gate_closed,
+		"cage05_dragon_defeated": cage05_dragon_defeated,
+		"cage05_bow_purchased": cage05_bow_purchased,
+		"cage05_bow_package": cage05_bow_package,
+		"cage05_arrows_remaining": cage05_arrows_remaining,
 		"camera_mode": camera_mode,
 	}
-	var f := FileAccess.open(save_file_path, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data))
+	if ProfileManager.atomic_write_json(save_file_path, data):
+		if not active_profile_id.is_empty():
+			ProfileManager.sync_profile_snapshot(active_profile_id, self)
 
 
 func load_progress() -> bool:
-	if not FileAccess.file_exists(save_file_path):
+	last_profile_error = ""
+	last_profile_recovered = false
+	if TEMPORARY_SESSION_ONLY_RESET_ON_LAUNCH:
+		reset_progress(false)
 		return false
-	var f := FileAccess.open(save_file_path, FileAccess.READ)
-	if not f:
+	var res := ProfileManager.read_json_dict_with_recovery(save_file_path)
+	if not bool(res.get("ok", false)):
+		if bool(res.get("corrupted", false)):
+			last_profile_error = "Save file and backup are both corrupted for this profile. Use New Game to reset or restore a backup."
 		return false
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return false
-	var data: Dictionary = parsed
+	last_profile_recovered = bool(res.get("recovered_from_bak", false))
+	var data: Dictionary = res["data"]
 	credits = int(data.get("credits", 100))
 	var claimed_raw: Variant = data.get("rewards_claimed", {})
 	if typeof(claimed_raw) == TYPE_DICTIONARY:
@@ -365,9 +634,14 @@ func load_progress() -> bool:
 	cage02_completed = bool(data.get("cage02_completed", false))
 	cage03_completed = bool(data.get("cage03_completed", false))
 	cage04_completed = bool(data.get("cage04_completed", false))
+	cage05_completed = bool(data.get("cage05_completed", false))
+	cage06_completed = bool(data.get("cage06_completed", false))
+	cage07_completed = bool(data.get("cage07_completed", false))
 	_sync_unlocked_cages_from_progress(int(data.get("current_cage", 1)), int(data.get("highest_unlocked_cage", 1)))
 	cage02_clue_purchased = bool(data.get("cage02_clue_purchased", false))
 	cage03_clue_purchased = bool(data.get("cage03_clue_purchased", false))
+	cage06_clue_used = bool(data.get("cage06_clue_used", false))
+	cage07_clue_used = bool(data.get("cage07_clue_used", false))
 	cage04_zombie_completed = bool(data.get("cage04_zombie_completed", false))
 	cage04_electrical_completed = bool(data.get("cage04_electrical_completed", false))
 	cage04_has_hammer = bool(data.get("cage04_has_hammer", false))
@@ -387,6 +661,12 @@ func load_progress() -> bool:
 	cage04_return_rotation_y = float(data.get("cage04_return_rotation_y", 0.0))
 	cage04_has_return_transform = bool(data.get("cage04_has_return_transform", false))
 	cage04_flashlight_on = bool(data.get("cage04_flashlight_on", false))
+	cage05_spear_obtained = bool(data.get("cage05_spear_obtained", false))
+	cage05_gate_closed = bool(data.get("cage05_gate_closed", false))
+	cage05_dragon_defeated = bool(data.get("cage05_dragon_defeated", false))
+	cage05_bow_purchased = bool(data.get("cage05_bow_purchased", false))
+	cage05_bow_package = str(data.get("cage05_bow_package", ""))
+	cage05_arrows_remaining = maxi(0, int(data.get("cage05_arrows_remaining", 0)))
 	var saved_cam := str(data.get("camera_mode", "mode_a"))
 	camera_mode = saved_cam if saved_cam in ["mode_a", "mode_b", "fpp"] else "mode_a"
 	if not cage04_zombie_completed:
@@ -403,14 +683,11 @@ func load_progress() -> bool:
 
 
 func _sync_unlocked_cages_from_progress(saved_current: int = 1, _saved_highest: int = 1) -> void:
-	unlocked_cages = {1: true, 2: false, 3: false, 4: false}
+	unlocked_cages = {1: true, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false}
 	highest_unlocked_cage = 1
-	if cage01_completed and is_reward_claimed(1):
-		unlock_cage(2)
-		if cage02_completed and is_reward_claimed(2):
-			unlock_cage(3)
-			if cage03_completed and is_reward_claimed(3):
-				unlock_cage(4)
+	for c_num in range(1, 7):
+		if is_cage_completed(c_num) and is_reward_claimed(c_num):
+			unlock_cage(c_num + 1)
 	current_cage = clampi(saved_current, 1, highest_unlocked_cage)
 
 
@@ -418,16 +695,22 @@ func reset_progress(delete_save_file: bool = false) -> void:
 	credits = 100
 	current_cage = 1
 	highest_unlocked_cage = 1
-	unlocked_cages = {1: true, 2: false, 3: false, 4: false}
-	rewards_claimed = {1: false, 2: false, 3: false, 4: false}
+	unlocked_cages = {1: true, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false}
+	rewards_claimed = {1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false}
 	cage01_completed = false
 	cage02_completed = false
 	cage03_completed = false
 	cage04_completed = false
+	cage05_completed = false
+	cage06_completed = false
+	cage07_completed = false
 	cage02_clue_purchased = false
 	cage03_clue_purchased = false
+	cage06_clue_used = false
+	cage07_clue_used = false
 	cage04_password = "8416"
 	reset_cage4_for_replay(false)
+	reset_cage5_for_replay(false)
 	if delete_save_file and FileAccess.file_exists(save_file_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_file_path))
 	credits_changed.emit(credits)
@@ -435,17 +718,23 @@ func reset_progress(delete_save_file: bool = false) -> void:
 
 func new_game() -> void:
 	reset_progress(true)
+	reset_mobile_transient_inputs()
 	credits = STARTING_CREDITS
 	current_cage = 1
 	highest_unlocked_cage = 1
-	unlocked_cages = {1: true, 2: false, 3: false, 4: false}
-	rewards_claimed = {1: false, 2: false, 3: false, 4: false}
+	unlocked_cages = {1: true, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false}
+	rewards_claimed = {1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false}
 	cage01_completed = false
 	cage02_completed = false
 	cage03_completed = false
 	cage04_completed = false
+	cage05_completed = false
+	cage06_completed = false
+	cage07_completed = false
 	cage02_clue_purchased = false
 	cage03_clue_purchased = false
+	cage06_clue_used = false
+	cage07_clue_used = false
 	save_progress()
 	credits_changed.emit(credits)
 
@@ -454,12 +743,26 @@ func prepare_cage02_entry() -> void:
 	prepare_cage_entry(2)
 
 
+func get_next_playable_cage() -> int:
+	var next_cage := 1
+	for c in range(1, 8):
+		if is_cage_unlocked(c) and not is_cage_completed(c):
+			next_cage = c
+			break
+	if next_cage == 1 and is_cage_completed(1) and not is_cage_unlocked(2):
+		next_cage = 1
+	return next_cage
+
+
 func transition_to_cage(cage_num: int) -> bool:
 	var scene_map := {
 		1: CAGE01_SCENE,
 		2: CAGE02_SCENE,
 		3: CAGE03_SCENE,
 		4: CAGE04_SCENE,
+		5: CAGE05_SCENE,
+		6: CAGE06_SCENE,
+		7: CAGE07_SCENE,
 	}
 	if not scene_map.has(cage_num):
 		return false
@@ -516,7 +819,15 @@ func is_mobile_controls_active() -> bool:
 		return false
 	if mobile_mode_override == "force_on":
 		return true
-	return touch_detected or DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
+	var native_touch_os := OS.has_feature("mobile") or (DisplayServer.is_touchscreen_available() and OS.get_name() in ["Android", "iOS"])
+	return touch_detected or native_touch_os
+
+
+func clear_touch_for_desktop_mouse() -> void:
+	if mobile_mode_override == "auto" and touch_detected:
+		touch_detected = false
+		reset_mobile_transient_inputs()
+		mobile_mode_changed.emit(is_mobile_controls_active())
 
 
 func set_mobile_mode(mode: String) -> void:
@@ -668,3 +979,46 @@ func toggle_camera_mode(persist: bool = true) -> String:
 		next_mode = "mode_a"
 	set_camera_mode(next_mode, persist)
 	return camera_mode
+
+
+func set_controller_setting(key_name: String, val: Variant) -> void:
+	match key_name:
+		"mouse_sensitivity":
+			mouse_sensitivity = clampf(float(val), 0.0008, 0.0080)
+		"touch_look_sensitivity":
+			touch_look_sensitivity = clampf(float(val), 0.0020, 0.0110)
+		"joystick_sensitivity":
+			joystick_sensitivity = clampf(float(val), 0.65, 1.75)
+		"invert_camera_y":
+			invert_camera_y = bool(val)
+		"mobile_button_scale":
+			mobile_button_scale = clampf(float(val), 0.80, 1.25)
+		"mobile_layout_preset":
+			if str(val) in ["standard", "compact", "left_handed"]:
+				mobile_layout_preset = str(val)
+	controller_settings_changed.emit()
+
+
+func rebind_action_key(action_name: String, keycode: Key) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	for ev in InputMap.action_get_events(action_name).duplicate():
+		if ev is InputEventKey:
+			InputMap.action_erase_event(action_name, ev)
+	var kev := InputEventKey.new()
+	kev.physical_keycode = keycode
+	InputMap.action_add_event(action_name, kev)
+	custom_keybinds[action_name] = keycode
+	controller_settings_changed.emit()
+
+
+func get_action_key_label(action_name: String) -> String:
+	var kc := int(custom_keybinds.get(action_name, 0))
+	if kc <= 0 and InputMap.has_action(action_name):
+		for ev in InputMap.action_get_events(action_name):
+			if ev is InputEventKey:
+				kc = int((ev as InputEventKey).physical_keycode)
+				break
+	if kc <= 0:
+		return "?"
+	return OS.get_keycode_string(kc as Key)

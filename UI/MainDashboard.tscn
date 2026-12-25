@@ -1,0 +1,338 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://UI/MainDashboard.gd" id="1_dash_gd"]
+[ext_resource type="PackedScene" path="res://UI/CharacterShowcase.tscn" id="2_showcase_tscn"]
+[ext_resource type="PackedScene" path="res://UI/Vault.tscn" id="3_vault_tscn"]
+
+[node name="MainDashboard" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_dash_gd")
+
+[node name="CharacterShowcase" parent="." instance=ExtResource("2_showcase_tscn")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BrandCard" type="PanelContainer" parent="."]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 370.0
+offset_bottom = 82.0
+
+[node name="BrandVBox" type="VBoxContainer" parent="BrandCard"]
+layout_mode = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="BrandCard/BrandVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "THE CAGE"
+
+[node name="SubtitleLabel" type="Label" parent="BrandCard/BrandVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.80, 0.94, 0.92)
+theme_override_font_sizes/font_size = 11
+text = "SECTOR 06 // CONTAINMENT LOBBY"
+
+[node name="StatusCluster" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -450.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = 72.0
+grow_horizontal = 0
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="ProgressPill" type="PanelContainer" parent="StatusCluster"]
+layout_mode = 2
+
+[node name="ProgressLabel" type="Label" parent="StatusCluster/ProgressPill"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "PROGRESS: 0 / 7 CAGES"
+vertical_alignment = 1
+
+[node name="CoinPill" type="PanelContainer" parent="StatusCluster"]
+layout_mode = 2
+
+[node name="CoinHBox" type="HBoxContainer" parent="StatusCluster/CoinPill"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="CoinTag" type="Label" parent="StatusCluster/CoinPill/CoinHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.82, 0.36, 1)
+theme_override_font_sizes/font_size = 13
+text = "COINS"
+
+[node name="CoinValue" type="Label" parent="StatusCluster/CoinPill/CoinHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.55, 1)
+theme_override_font_sizes/font_size = 20
+text = "100"
+
+[node name="QuitButton" type="Button" parent="StatusCluster"]
+layout_mode = 2
+custom_minimum_size = Vector2(76, 40)
+text = "QUIT"
+
+[node name="LeftNavPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 24.0
+offset_top = -176.0
+offset_right = 212.0
+offset_bottom = 176.0
+grow_vertical = 2
+
+[node name="LeftNavVBox" type="VBoxContainer" parent="LeftNavPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NavHeader" type="Label" parent="LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.68, 0.82, 0.92)
+theme_override_font_sizes/font_size = 11
+text = "LOBBY COMMAND"
+
+[node name="HomeButton" type="Button" parent="LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "HOME"
+
+[node name="EpisodesButton" type="Button" parent="LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "EPISODES"
+
+[node name="VaultButton" type="Button" parent="LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "VAULT"
+
+[node name="SettingsButton" type="Button" parent="LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "SETTINGS"
+
+[node name="NavSpacer" type="Control" parent="LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BackButton" type="Button" parent="LeftNavPanel/LeftNavVBox"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
+text = "BACK"
+
+[node name="HomeMissionCard" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -356.0
+offset_top = -238.0
+offset_right = -24.0
+offset_bottom = -94.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="MissionVBox" type="VBoxContainer" parent="HomeMissionCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Tag" type="Label" parent="HomeMissionCard/MissionVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.82, 0.96, 0.95)
+theme_override_font_sizes/font_size = 11
+text = "ACTIVE CONTAINMENT TARGET"
+
+[node name="Title" type="Label" parent="HomeMissionCard/MissionVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "CAGE 06 — THE LOCKDOWN"
+autowrap_mode = 2
+
+[node name="Desc" type="Label" parent="HomeMissionCard/MissionVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.85, 0.94, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "Restore facility power & escape Subject 006."
+autowrap_mode = 2
+
+[node name="Reward" type="Label" parent="HomeMissionCard/MissionVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.82, 0.36, 1)
+theme_override_font_sizes/font_size = 13
+text = "REWARD: +300 COINS"
+
+[node name="RightPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -430.0
+offset_top = 88.0
+offset_right = -24.0
+offset_bottom = -96.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="RightVBox" type="VBoxContainer" parent="RightPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EpisodesHeader" type="HBoxContainer" parent="RightPanel/RightVBox"]
+layout_mode = 2
+
+[node name="EpisodesTitle" type="Label" parent="RightPanel/RightVBox/EpisodesHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.90, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "CONTAINMENT EPISODES"
+
+[node name="EpisodesCount" type="Label" parent="RightPanel/RightVBox/EpisodesHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.80, 0.94, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "7 SECTORS"
+
+[node name="EpisodeScroll" type="ScrollContainer" parent="RightPanel/RightVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="EpisodeList" type="VBoxContainer" parent="RightPanel/RightVBox/EpisodeScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SelectedDetailCard" type="PanelContainer" parent="RightPanel/RightVBox"]
+layout_mode = 2
+
+[node name="DetailVBox" type="VBoxContainer" parent="RightPanel/RightVBox/SelectedDetailCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EpisodeTitle" type="Label" parent="RightPanel/RightVBox/SelectedDetailCard/DetailVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "CAGE 01 — THE CHAMBER"
+autowrap_mode = 2
+
+[node name="EpisodeStatus" type="Label" parent="RightPanel/RightVBox/SelectedDetailCard/DetailVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "STATUS: UNLOCKED | REWARD: +50 COINS"
+autowrap_mode = 2
+
+[node name="LaunchEpisodeButton" type="Button" parent="RightPanel/RightVBox/SelectedDetailCard/DetailVBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "ENTER CAGE 01"
+
+[node name="VaultOverlay" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 236.0
+offset_top = 88.0
+offset_right = -24.0
+offset_bottom = -96.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Vault" parent="VaultOverlay" instance=ExtResource("3_vault_tscn")]
+layout_mode = 2
+
+[node name="BottomBar" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -84.0
+offset_right = -24.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="RotateHint" type="Label" parent="BottomBar"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = -22.0
+offset_right = 160.0
+offset_bottom = 0.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68, 0.84, 0.96, 0.72)
+theme_override_font_sizes/font_size = 12
+text = "DRAG CHARACTER TO ROTATE"
+horizontal_alignment = 1
+
+[node name="FeedbackLabel" type="Label" parent="BottomBar"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -34.0
+offset_right = 560.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.98, 0.82, 0.36, 1)
+theme_override_font_sizes/font_size = 14
+text = ""
+vertical_alignment = 1
+
+[node name="ContinueButton" type="Button" parent="BottomBar"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -332.0
+offset_top = -60.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 19
+text = "CONTINUE — CAGE 01"
+
+[node name="ConfirmQuit" type="ConfirmationDialog" parent="."]
+title = "QUIT THE CAGE"
+initial_position = 2
+size = Vector2i(360, 130)
+dialog_text = "Are you sure you want to exit THE CAGE?"

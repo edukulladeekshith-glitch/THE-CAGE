@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 signal flashlight_toggled(is_active: bool)
 signal camera_mode_changed(mode: String)
+signal spear_thrown(spear_node: Node)
 
 const ProceduralAudio = preload("res://Scripts/ProceduralAudio.gd")
 
@@ -24,11 +25,18 @@ const SPRINT_SPEED_MULT: float = 1.38
 const BLOCK_SPEED_MULT: float = 0.56
 
 const HAMMER_FPP_GLB: PackedScene = preload("res://Assets/Models/Tools/claw_hammer.glb")
+# Lazy-loaded so the game still loads when spear.glb asset is not yet provided.
+const SPEAR_FPP_PATH: String = "res://Assets/Models/Tools/spear.glb"
+var _spear_fpp_model: PackedScene = null
 
 @export var move_speed: float = 4.8
 @export var mouse_sensitivity: float = 0.0025
 @export var allow_flashlight: bool = true
 @export var combat_override_asd: bool = false
+@export var allow_jump: bool = false
+@export var allow_crouch: bool = false
+@export var jump_velocity: float = 4.6
+@export var crouch_speed_mult: float = 0.54
 
 var camera_pitch: float = 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
@@ -36,6 +44,13 @@ var input_locked: bool = false
 var is_flashlight_equipped: bool = false
 var is_flashlight_on: bool = false
 var is_blocking: bool = false
+var is_crouching: bool = false
+var _crouch_blend: float = 0.0
+var _dodge_vel: Vector3 = Vector3.ZERO
+var _dodge_timer: float = 0.0
+var _dodge_invuln_timer: float = 0.0
+var _capsule_shape: CapsuleShape3D = null
+var _cage06_weapon_id: String = "none"
 
 var _target_arm_offset: Vector3 = MODE_A_OFFSET
 var _target_arm_dist: float = MODE_A_DIST
@@ -44,7 +59,11 @@ var _body_yaw_offset: float = 0.0
 var _camera_toggle_msec: int = -10000
 var _fpp_spot: SpotLight3D
 var _fpp_hammer: Node3D
+var _fpp_spear: Node3D
 var _has_hammer: bool = false
+var _has_spear: bool = false
+var _spear_throw_cooldown: float = 0.0
+const SPEAR_THROW_COOLDOWN: float = 1.2
 var _step_audio: AudioStreamPlayer3D
 var _step_timer: float = 0.0
 
@@ -62,6 +81,10 @@ func _ready() -> void:
 	GameState.ensure_input_actions()
 	flashlight_click.stream = ProceduralAudio.create_flashlight_click()
 	_setup_fpp_rig_and_audio()
+	var cap_col := get_node_or_null("CapsuleCollider") as CollisionShape3D
+	if cap_col and cap_col.shape is CapsuleShape3D:
+		_capsule_shape = (cap_col.shape as CapsuleShape3D).duplicate() as CapsuleShape3D
+		cap_col.shape = _capsule_shape
 	if interact_ray:
 		interact_ray.add_exception(self)
 	if spring_arm:
@@ -70,15 +93,41 @@ func _ready() -> void:
 	set_flashlight_active(false, true)
 	apply_camera_mode(GameState.get_camera_mode(), true)
 	camera.current = true
+	call_deferred("_capture_mouse_if_gameplay")
 	if not GameState.mobile_action_triggered.is_connected(_on_mobile_action_triggered):
 		GameState.mobile_action_triggered.connect(_on_mobile_action_triggered)
 	if not GameState.camera_mode_changed.is_connected(_on_global_camera_mode_changed):
 		GameState.camera_mode_changed.connect(_on_global_camera_mode_changed)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		call_deferred("_capture_mouse_if_gameplay")
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		is_blocking = false
+
+
+func _capture_mouse_if_gameplay() -> void:
+	if not is_inside_tree() or input_locked or get_tree().paused:
+		return
+	if GameState.is_mobile_controls_active():
+		return
+	var mc := GameState.get("mobile_controls_node") as CanvasLayer
+	if mc and mc.has_method("is_pause_open") and mc.is_pause_open():
+		return
+	if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
 func _on_mobile_action_triggered(action_name: String) -> void:
 	if action_name == "toggle_flashlight":
 		toggle_flashlight()
+	elif action_name == "toggle_crouch" and allow_crouch and not input_locked:
+		set_crouching(not is_crouching)
+	elif action_name == "jump" and allow_jump and is_on_floor() and not input_locked and not combat_override_asd:
+		_trigger_jump()
 
 
 func _on_global_camera_mode_changed(mode: String) -> void:
@@ -111,6 +160,33 @@ func _setup_fpp_rig_and_audio() -> void:
 		_fpp_hammer.visible = false
 		aim_origin.add_child(_fpp_hammer)
 
+		_fpp_spear = Node3D.new()
+		_fpp_spear.name = "FppSpearMount"
+		_fpp_spear.position = Vector3(0.28, -0.18, -0.35)
+		_fpp_spear.rotation_degrees = Vector3(-10.0, -15.0, 5.0)
+		if ResourceLoader.exists(SPEAR_FPP_PATH):
+			_spear_fpp_model = load(SPEAR_FPP_PATH) as PackedScene
+		if _spear_fpp_model:
+			var s_model := _spear_fpp_model.instantiate() as Node3D
+			if s_model:
+				s_model.scale = Vector3(0.15, 0.15, 0.15)
+				_fpp_spear.add_child(s_model)
+		else:
+			var shaft_m := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.015
+			cyl.bottom_radius = 0.018
+			cyl.height = 1.2
+			cyl.radial_segments = 10
+			shaft_m.mesh = cyl
+			shaft_m.rotation_degrees = Vector3(90, 0, 0)
+			var sm := StandardMaterial3D.new()
+			sm.albedo_color = Color("#3D2B1F")
+			shaft_m.material_override = sm
+			_fpp_spear.add_child(shaft_m)
+		_fpp_spear.visible = false
+		aim_origin.add_child(_fpp_spear)
+
 	_step_audio = AudioStreamPlayer3D.new()
 	_step_audio.name = "FootstepPlayer"
 	_step_audio.stream = ProceduralAudio.create_footstep_thud()
@@ -142,6 +218,8 @@ func apply_camera_mode(mode: String, instant: bool = false) -> void:
 		_fpp_spot.visible = is_fpp and is_flashlight_on
 	if _fpp_hammer:
 		_fpp_hammer.visible = is_fpp and _has_hammer
+	if _fpp_spear:
+		_fpp_spear.visible = is_fpp and _has_spear
 
 	if instant and spring_arm and camera:
 		spring_arm.position = _target_arm_offset
@@ -183,6 +261,84 @@ func play_fpp_hammer_swing() -> void:
 	tw.parallel().tween_property(_fpp_hammer, "position", Vector3(0.24, -0.32, -0.58), 0.14)
 	tw.tween_property(_fpp_hammer, "rotation_degrees", Vector3(-16.0, -18.0, 10.0), 0.28).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(_fpp_hammer, "position", Vector3(0.32, -0.24, -0.44), 0.28)
+
+
+func equip_spear(spear_scene: PackedScene) -> void:
+	_has_spear = true
+	if protagonist_rig and protagonist_rig.has_method("set_spear_equipped"):
+		protagonist_rig.set_spear_equipped(true)
+	if _fpp_spear:
+		_fpp_spear.visible = _has_spear and GameState.get_camera_mode() == "fpp"
+
+
+func throw_spear() -> void:
+	if not _has_spear or _spear_throw_cooldown > 0.0 or input_locked:
+		return
+
+	# Play spear throw animation on protagonist rig
+	if protagonist_rig and protagonist_rig.has_method("play_spear_throw"):
+		protagonist_rig.play_spear_throw()
+
+	# FPP spear throw animation
+	if _fpp_spear and _fpp_spear.visible:
+		play_fpp_spear_throw()
+
+	# Spawn spear projectile
+	var spear_scene := preload("res://Assets/Models/Tools/spear.tscn") as PackedScene
+	var spear := spear_scene.instantiate() as RigidBody3D
+	if spear:
+		var parent_node := get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+		parent_node.add_child(spear)
+		var cam_fwd: Vector3 = -camera.global_transform.basis.z
+		var arm_len: float = spring_arm.get_hit_length() if (spring_arm and GameState.get_camera_mode() != "fpp") else 0.0
+		var launch_pos: Vector3 = camera.global_position + cam_fwd * (arm_len + 0.65) + Vector3(0.0, 0.06, 0.0)
+		var launch_dir: Vector3 = cam_fwd
+		if get_world_3d():
+			var aim_query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + cam_fwd * 45.0)
+			aim_query.collide_with_areas = true
+			aim_query.collide_with_bodies = true
+			aim_query.exclude = [get_rid()]
+			var aim_res := get_world_3d().direct_space_state.intersect_ray(aim_query)
+			if aim_res.has("position"):
+				var to_hit: Vector3 = (aim_res["position"] as Vector3) - launch_pos
+				if to_hit.length() > 1.2:
+					launch_dir = to_hit.normalized()
+		spear.launch(launch_pos, launch_dir, self)
+		spear_thrown.emit(spear)
+
+	_has_spear = false
+	_spear_throw_cooldown = SPEAR_THROW_COOLDOWN
+
+	if protagonist_rig and protagonist_rig.has_method("set_spear_equipped"):
+		protagonist_rig.set_spear_equipped(false)
+	if _fpp_spear:
+		_fpp_spear.visible = false
+
+	# Update HUD
+	GameState.cage05_spear_obtained = false
+	GameState.save_progress()
+
+
+func play_fpp_spear_throw() -> void:
+	if not _fpp_spear or not _fpp_spear.visible:
+		return
+	var tw := create_tween()
+	# Wind up
+	tw.tween_property(_fpp_spear, "rotation_degrees", Vector3(30.0, -10.0, 10.0), 0.15).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(_fpp_spear, "position", Vector3(0.25, -0.10, -0.30), 0.15)
+	# Throw forward
+	tw.tween_property(_fpp_spear, "rotation_degrees", Vector3(-45.0, -20.0, 0.0), 0.12).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(_fpp_spear, "position", Vector3(0.20, -0.25, -0.60), 0.12)
+	# Release spear (hide it)
+	tw.tween_callback(func():
+		_fpp_spear.visible = false
+	)
+	# Recovery
+	tw.tween_property(_fpp_spear, "rotation_degrees", Vector3(-10.0, -15.0, 5.0), 0.25).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(_fpp_spear, "position", Vector3(0.28, -0.18, -0.35), 0.25)
+	tw.tween_callback(func():
+		_fpp_spear.visible = _has_spear and GameState.get_camera_mode() == "fpp"
+	)
 
 
 func set_input_locked(locked: bool) -> void:
@@ -243,26 +399,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
-			if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-				Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-			else:
-				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-			return
 		if event.is_action_pressed("toggle_flashlight"):
 			toggle_flashlight()
 			return
-
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.device != -1 and not GameState.is_mobile_controls_active() and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
-			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+		if event.is_action_pressed("throw_spear"):
+			throw_spear()
+			return
+		if allow_crouch and event.is_action_pressed("crouch"):
+			set_crouching(not is_crouching)
+			get_viewport().set_input_as_handled()
+			return
+		if allow_jump and not combat_override_asd and event.is_action_pressed("jump") and is_on_floor():
+			_trigger_jump()
+			get_viewport().set_input_as_handled()
 			return
 
-	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * mouse_sensitivity)
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.device != -1:
+			if GameState.has_method("clear_touch_for_desktop_mouse"):
+				GameState.clear_touch_for_desktop_mouse()
+			if not GameState.is_mobile_controls_active() and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED and not get_tree().paused:
+				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+				get_viewport().set_input_as_handled()
+				return
+
+	if event is InputEventMouseMotion and not input_locked and not get_tree().paused and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		var y_sign: float = -1.0 if GameState.invert_camera_y else 1.0
+		var active_sens: float = GameState.mouse_sensitivity if GameState.mouse_sensitivity > 0.0 else mouse_sensitivity
+		rotate_y(-event.relative.x * active_sens)
 		var pitch_lim := deg_to_rad(78.0 if GameState.get_camera_mode() == "fpp" else 65.0)
 		camera_pitch = clampf(
-			camera_pitch - event.relative.y * mouse_sensitivity,
+			camera_pitch - event.relative.y * active_sens * y_sign,
 			-pitch_lim,
 			pitch_lim
 		)
@@ -287,14 +454,27 @@ func _process(delta: float) -> void:
 	if not input_locked:
 		var touch_look := GameState.consume_touch_look_delta()
 		if touch_look != Vector2.ZERO:
+			var touch_y_sign: float = -1.0 if GameState.invert_camera_y else 1.0
 			rotate_y(-touch_look.x)
 			var touch_lim := deg_to_rad(78.0 if GameState.get_camera_mode() == "fpp" else 65.0)
 			camera_pitch = clampf(
-				camera_pitch - touch_look.y,
+				camera_pitch - touch_look.y * touch_y_sign,
 				-touch_lim,
 				touch_lim
 			)
 			_sync_camera_pitch()
+
+	if allow_crouch:
+		_crouch_blend = lerpf(_crouch_blend, 1.0 if is_crouching else 0.0, clampf(delta * 10.0, 0.0, 1.0))
+		if _capsule_shape:
+			_capsule_shape.height = lerpf(1.8, 1.12, _crouch_blend)
+		var cap_col := get_node_or_null("CapsuleCollider") as CollisionShape3D
+		if cap_col:
+			cap_col.position.y = lerpf(0.9, 0.56, _crouch_blend)
+		if camera_pivot:
+			camera_pivot.position.y = lerpf(1.48, 0.96, _crouch_blend)
+		if protagonist_rig and protagonist_rig.has_method("set_crouch_factor"):
+			protagonist_rig.set_crouch_factor(_crouch_blend)
 
 	if protagonist_rig and aim_origin:
 		var aim_dir := -aim_origin.global_transform.basis.z
@@ -308,12 +488,27 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
+	# Spear throw cooldown
+	if _spear_throw_cooldown > 0.0:
+		_spear_throw_cooldown = maxf(0.0, _spear_throw_cooldown - delta)
+
 	if input_locked:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		move_and_slide()
 		if protagonist_rig and protagonist_rig.has_method("update_state"):
 			protagonist_rig.update_state(Vector2.ZERO, combat_override_asd, false, delta, 0.0)
+		return
+
+	if _dodge_invuln_timer > 0.0:
+		_dodge_invuln_timer = maxf(0.0, _dodge_invuln_timer - delta)
+	if _dodge_timer > 0.0:
+		_dodge_timer = maxf(0.0, _dodge_timer - delta)
+		velocity.x = _dodge_vel.x
+		velocity.z = _dodge_vel.z
+		move_and_slide()
+		if protagonist_rig and protagonist_rig.has_method("update_state"):
+			protagonist_rig.update_state(Vector2.ZERO, combat_override_asd, false, delta, 1.2)
 		return
 
 	var input_vec := GameState.get_combined_move_vector(combat_override_asd)
@@ -326,17 +521,21 @@ func _physics_process(delta: float) -> void:
 	var is_sprinting := false
 	var is_slow_walk := false
 	if input_mag > 0.12 and not combat_override_asd:
-		# Outside combat, Shift acts as Sprint when advancing forward; Alt or partial stick acts as Walk
-		var shift_held := Input.is_action_pressed("block") or Input.is_key_pressed(KEY_SHIFT)
+		# Outside combat, Shift (or mobile SPRINT hold) acts as Sprint; Alt or crouch slows walk
+		var shift_held := Input.is_action_pressed("block") or Input.is_key_pressed(KEY_SHIFT) or GameState.is_mobile_action_held("sprint")
 		var alt_held := Input.is_key_pressed(KEY_ALT)
-		if shift_held and input_vec.y < -0.25:
+		if shift_held and (input_vec.y < -0.25 or GameState.is_mobile_action_held("sprint")):
 			is_sprinting = true
-		elif alt_held or input_mag < 0.55:
+			if is_crouching:
+				set_crouching(false)
+		elif is_crouching or alt_held or input_mag < 0.55:
 			is_slow_walk = true
 
 	var target_speed := move_speed
 	if combat_override_asd:
 		target_speed = move_speed * (BLOCK_SPEED_MULT if is_blocking else 0.86)
+	elif is_crouching:
+		target_speed = move_speed * crouch_speed_mult
 	elif is_sprinting:
 		target_speed = move_speed * SPRINT_SPEED_MULT
 	elif is_slow_walk:
@@ -408,3 +607,56 @@ func _physics_process(delta: float) -> void:
 				_step_audio.play()
 	else:
 		_step_timer = 0.08
+
+
+func set_crouching(active: bool) -> void:
+	is_crouching = active and allow_crouch
+
+
+func is_crouched() -> bool:
+	return is_crouching
+
+
+func _trigger_jump() -> void:
+	if is_crouching:
+		set_crouching(false)
+	velocity.y = jump_velocity
+
+
+func apply_dodge_dash(world_dir: Vector3, speed: float = 9.4, duration: float = 0.24) -> void:
+	var flat := Vector3(world_dir.x, 0.0, world_dir.z)
+	if flat.length_squared() < 0.001:
+		flat = -global_transform.basis.z
+	flat = flat.normalized()
+	if is_crouching:
+		set_crouching(false)
+	_dodge_vel = flat * speed
+	_dodge_timer = duration
+	_dodge_invuln_timer = duration + 0.14
+	if protagonist_rig and protagonist_rig.has_method("play_action"):
+		var local_d := global_transform.basis.inverse() * flat
+		var dodge_clip := "Dodge_Back"
+		if absf(local_d.x) > absf(local_d.z):
+			dodge_clip = "Dodge_Right" if local_d.x > 0.0 else "Dodge_Left"
+		protagonist_rig.play_action(dodge_clip, duration + 0.08, 1.35)
+
+
+func is_dodging() -> bool:
+	return _dodge_invuln_timer > 0.0
+
+
+func get_noise_level() -> float:
+	var hspd := Vector2(velocity.x, velocity.z).length()
+	if hspd < 0.25:
+		return 0.15 if is_crouching else 0.28
+	if is_crouching:
+		return 0.36
+	if hspd > move_speed * 1.15:
+		return 1.65
+	return 0.92
+
+
+func set_cage06_weapon(w_id: String, aiming: bool = false, recoil: float = 0.0) -> void:
+	_cage06_weapon_id = w_id
+	if protagonist_rig and protagonist_rig.has_method("set_cage06_weapon"):
+		protagonist_rig.set_cage06_weapon(w_id, aiming, recoil)

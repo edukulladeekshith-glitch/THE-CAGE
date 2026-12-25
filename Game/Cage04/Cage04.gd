@@ -68,6 +68,10 @@ func _ready() -> void:
 	GameState.ensure_cage4_defaults()
 	GameState.is_transitioning = false
 	GameState.current_cage = 4
+	var vp := get_viewport()
+	if vp:
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		vp.scaling_3d_scale = 0.85
 
 	_apply_crimson_materials()
 	_setup_ceiling_lights()
@@ -355,19 +359,90 @@ func get_off_light_count() -> int:
 	return c
 
 
+func _get_main_chamber_interact_target() -> String:
+	var col: Object = player.get_raycast_collider()
+	if col == hidden_clue:
+		return "clue"
+	elif col == destructible_box.box_body and not destructible_box.is_destroyed:
+		return "box"
+	elif col == destructible_box.password_paper and destructible_box.is_destroyed:
+		return "paper"
+	elif col == keypad_unit:
+		return "keypad"
+
+	# Proximity + forward fallback (matches Cage 01-03 ergonomics for low/small props)
+	var ppos := player.global_position
+	var fwd := -player.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() > 0.001:
+		fwd = fwd.normalized()
+
+	var best_id := ""
+	var best_score := 999.0
+	var candidates: Array = []
+	if not destructible_box.is_destroyed:
+		candidates.append(["box", destructible_box.global_position, 2.25])
+	else:
+		candidates.append(["paper", destructible_box.password_paper.global_position, 2.25])
+	candidates.append(["clue", hidden_clue.global_position, 2.05])
+	candidates.append(["keypad", keypad_unit.global_position, 2.25])
+
+	for item in candidates:
+		var cid: String = item[0]
+		var cpos: Vector3 = item[1]
+		var max_r: float = item[2]
+		var to_obj := Vector3(cpos.x - ppos.x, 0.0, cpos.z - ppos.z)
+		var dist := to_obj.length()
+		if dist <= max_r:
+			var dir := to_obj.normalized() if dist > 0.001 else fwd
+			if fwd.dot(dir) >= 0.15:
+				var score := dist - fwd.dot(dir) * 0.35
+				if score < best_score:
+					best_score = score
+					best_id = cid
+	return best_id
+
+
+func _get_electrical_interact_target() -> String:
+	var col: Object = player.get_raycast_collider()
+	if col == electrical_room.panel_body:
+		return "panel"
+	elif col == electrical_room.hammer_pickup and electrical_room.power_restored and not electrical_room.hammer_taken:
+		return "hammer"
+
+	var ppos := player.global_position
+	var fwd := -player.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() > 0.001:
+		fwd = fwd.normalized()
+
+	var best_id := ""
+	var best_dist := 999.0
+	var panel_to := Vector3(electrical_room.panel_body.global_position.x - ppos.x, 0.0, electrical_room.panel_body.global_position.z - ppos.z)
+	if panel_to.length() <= 2.2 and (panel_to.length() < 0.01 or fwd.dot(panel_to.normalized()) >= 0.15):
+		best_id = "panel"
+		best_dist = panel_to.length()
+	if electrical_room.power_restored and not electrical_room.hammer_taken:
+		var ham_to := Vector3(electrical_room.hammer_pickup.global_position.x - ppos.x, 0.0, electrical_room.hammer_pickup.global_position.z - ppos.z)
+		if ham_to.length() <= 2.2 and (ham_to.length() < 0.01 or fwd.dot(ham_to.normalized()) >= 0.15):
+			if ham_to.length() < best_dist:
+				best_id = "hammer"
+	return best_id
+
+
 func _update_interaction_prompt() -> void:
 	if _is_teleporting or wire_panel_ui.visible or keypad_ui.visible or note_overlay.visible or completion_overlay.visible or fail_overlay.visible:
 		interact_prompt.visible = false
 		return
 
-	var col: Object = player.get_raycast_collider()
-	if col == hidden_clue:
+	var target := _get_main_chamber_interact_target()
+	if target == "clue":
 		interact_prompt.visible = true
 		prompt_label.text = "PRESS E TO INSPECT NOTE"
 		reticle.modulate = Color(0.95, 0.85, 0.55, 1.0)
 		GameState.set_mobile_interact_state(true, "NOTE", true)
 		return
-	elif col == destructible_box.box_body and not destructible_box.is_destroyed:
+	elif target == "box":
 		interact_prompt.visible = true
 		if GameState.cage04_has_hammer:
 			prompt_label.text = "PRESS E TO SMASH BOX (%d/3)" % destructible_box.strikes
@@ -378,13 +453,13 @@ func _update_interaction_prompt() -> void:
 			reticle.modulate = Color(0.9, 0.3, 0.35, 1.0)
 			GameState.set_mobile_interact_state(true, "LOCKED", true)
 		return
-	elif col == destructible_box.password_paper and destructible_box.is_destroyed:
+	elif target == "paper":
 		interact_prompt.visible = true
 		prompt_label.text = "PRESS E TO READ PASSWORD"
 		reticle.modulate = Color(0.95, 0.28, 0.38, 1.0)
 		GameState.set_mobile_interact_state(true, "CODE", true)
 		return
-	elif col == keypad_unit:
+	elif target == "keypad":
 		interact_prompt.visible = true
 		prompt_label.text = "EXIT DOOR UNLOCKED — STEP INTO AIRLOCK" if GameState.cage04_exit_unlocked else "PRESS E TO USE EXIT KEYPAD"
 		reticle.modulate = Color(0.32, 0.96, 0.55, 1.0) if GameState.cage04_exit_unlocked else Color(0.92, 0.22, 0.32, 1.0)
@@ -418,13 +493,13 @@ func _update_electrical_prompt() -> void:
 	if _is_teleporting or wire_panel_ui.visible:
 		interact_prompt.visible = false
 		return
-	var col: Object = player.get_raycast_collider()
-	if col == electrical_room.panel_body:
+	var target := _get_electrical_interact_target()
+	if target == "panel":
 		interact_prompt.visible = true
 		prompt_label.text = "POWER RESTORED — CHECK METAL CABINET" if electrical_room.power_restored else "PRESS E TO INTERACT"
 		reticle.modulate = Color(0.32, 0.96, 0.55, 1.0)
 		GameState.set_mobile_interact_state(true, "PANEL", not electrical_room.power_restored)
-	elif col == electrical_room.hammer_pickup and electrical_room.power_restored and not electrical_room.hammer_taken:
+	elif target == "hammer":
 		interact_prompt.visible = true
 		prompt_label.text = "PRESS E TO COLLECT HAMMER"
 		reticle.modulate = Color(0.98, 0.85, 0.35, 1.0)
@@ -471,8 +546,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_main_chamber_interact() -> bool:
-	var col: Object = player.get_raycast_collider()
-	if col == hidden_clue:
+	var target := _get_main_chamber_interact_target()
+	if target == "clue":
 		GameState.cage04_clue_found = true
 		GameState.save_progress()
 		_open_note_overlay(
@@ -480,7 +555,7 @@ func _handle_main_chamber_interact() -> bool:
 			"Tucked behind the eastern racks where shadows pool darkest...\nthree blows of steel will splinter the sealed crate."
 		)
 		return true
-	elif col == destructible_box.box_body and not destructible_box.is_destroyed:
+	elif target == "box":
 		if not GameState.cage04_zombie_completed:
 			_show_notice("CHALLENGE REQUIRED", "DEFEAT ALL THREE ZOMBIES IN THE ARENA FIRST")
 			return true
@@ -491,7 +566,7 @@ func _handle_main_chamber_interact() -> bool:
 			return true
 		smash_box_with_hammer()
 		return true
-	elif col == destructible_box.password_paper and destructible_box.is_destroyed:
+	elif target == "paper":
 		GameState.cage04_password_discovered = true
 		GameState.save_progress()
 		_refresh_hud()
@@ -500,7 +575,7 @@ func _handle_main_chamber_interact() -> bool:
 			"SCRAPED EXIT KEYPAD CODE:\n\n[  %s  ]" % GameState.cage04_password
 		)
 		return true
-	elif col == keypad_unit:
+	elif target == "keypad":
 		if GameState.cage04_exit_unlocked:
 			_show_notice("EXIT UNLOCKED", "STEP INTO THE EXIT AIRLOCK")
 		else:
@@ -580,6 +655,10 @@ func _on_keypad_accepted() -> void:
 	_unlock_exit_door(false)
 	_refresh_hud()
 	_show_notice("ACCESS GRANTED", "THE EXIT DOOR IS NOW OPEN")
+	if active_env == ActiveEnv.MAIN_CHAMBER and not _is_teleporting:
+		player.set_input_locked(false)
+		GameState.set_mobile_gameplay_active(true)
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if GameState.is_mobile_controls_active() else Input.MOUSE_MODE_CAPTURED)
 
 
 func _on_keypad_rejected(_entered_code: String = "") -> void:
@@ -631,16 +710,16 @@ func _on_exit_zone_entered(body: Node) -> void:
 	exit_zone.set_deferred("monitoring", false)
 	sfx_player.stream = ProceduralAudio.create_completion_chord()
 	sfx_player.play()
-	completion_overlay.show_completion(4, GameState.CAGE04_SCENE, "", "THE CRIMSON NIGHTMARE ESCAPED  ·  ALL 4 CAGES COMPLETED")
+	completion_overlay.show_completion(4, GameState.CAGE04_SCENE, GameState.CAGE05_SCENE, "THE CRIMSON NIGHTMARE ESCAPED  ·  CAGE 05 AWAITS")
 
 
 func _handle_electrical_interact() -> void:
-	var col: Object = player.get_raycast_collider()
-	if col == electrical_room.panel_body:
+	var target := _get_electrical_interact_target()
+	if target == "panel":
 		if not electrical_room.power_restored:
 			player.set_input_locked(true)
 			wire_panel_ui.open_panel()
-	elif col == electrical_room.hammer_pickup:
+	elif target == "hammer":
 		if electrical_room.power_restored and not electrical_room.hammer_taken:
 			var hand_world: Vector3 = player.global_position + Vector3(0.0, 1.0, 0.0) + player.global_transform.basis.x * 0.26 - player.global_transform.basis.z * 0.36
 			if electrical_room.collect_hammer(hand_world):
@@ -657,9 +736,9 @@ func _on_electrical_hammer_collected() -> void:
 	player.set_hammer_equipped(true)
 	_refresh_hud()
 	_show_notice("HAMMER ACQUIRED", "USE THE HAMMER TO SMASH THE CONCEALED WOODEN BOX")
-	get_tree().create_timer(0.95).timeout.connect(func():
-		return_from_electrical_room()
-	)
+	var tw_ham := create_tween()
+	tw_ham.tween_interval(0.95)
+	tw_ham.tween_callback(return_from_electrical_room)
 
 
 func _on_wire_power_restored() -> void:
@@ -761,7 +840,7 @@ func enter_zombie_arena() -> void:
 		player.combat_override_asd = true
 		combat_rig.set_combat_enabled(true)
 		zombies_label.visible = true
-		controls_hint.text = "W / Arrows Move · A Punch (20) · S Kick (30) · D Double Punch (20x2) · Space Dodge · Shift Block · C Camera · F Flashlight"
+		controls_hint.text = "W / Arrows Move · A Jab · D Cross · A→D Combo · Z Hook · X Uppercut · S Kick · Space Slip · Shift Block"
 		_refresh_hud()
 		_is_teleporting = false
 		player.set_input_locked(false)
@@ -827,9 +906,9 @@ func _on_zombie_challenge_completed() -> void:
 	_refresh_hud()
 	_show_notice("ZOMBIE CHALLENGE COMPLETED", "NEW CHALLENGE UNLOCKED: RESTORE THE ELECTRICAL CONNECTION")
 
-	get_tree().create_timer(1.4).timeout.connect(func():
-		_return_from_zombie_arena()
-	)
+	var tw_zom := create_tween()
+	tw_zom.tween_interval(1.4)
+	tw_zom.tween_callback(_return_from_zombie_arena)
 
 
 func _return_from_zombie_arena() -> void:

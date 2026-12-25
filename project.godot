@@ -16,7 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="THE CAGE"
 config/description="Minimalist sci-fi puzzle game built in Godot 4.x."
-run/main_scene="res://Game/Cage01/Main.tscn"
+run/main_scene="res://UI/ProfileSelection.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]

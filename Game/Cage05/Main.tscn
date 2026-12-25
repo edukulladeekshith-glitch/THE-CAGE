@@ -1,0 +1,771 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://Game/Cage05/Cage05.gd" id="1_cage05"]
+[ext_resource type="PackedScene" path="res://Scripts/Core/PlayerController.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://Scripts/Props/MissionPoster.tscn" id="3_poster"]
+[ext_resource type="PackedScene" path="res://UI/CoinHUD.tscn" id="4_coin_hud"]
+[ext_resource type="PackedScene" path="res://UI/CompletionRewardOverlay.tscn" id="5_comp_overlay"]
+[ext_resource type="PackedScene" path="res://Assets/Models/Tools/spear.tscn" id="6_spear"]
+[ext_resource type="Script" path="res://Game/Cage05/SpearPickup.gd" id="7_spear_pickup"]
+[ext_resource type="Script" path="res://Game/Cage05/GateMechanism.gd" id="8_gate_mech"]
+[ext_resource type="Script" path="res://Game/Cage05/Dragon.gd" id="9_dragon"]
+[ext_resource type="Script" path="res://Game/Cage05/TeleportTarget.gd" id="10_target"]
+[ext_resource type="Script" path="res://Game/Cage05/ForestRegion.gd" id="11_forest"]
+[ext_resource type="Script" path="res://Game/Cage05/BowShopDashboard.gd" id="12_shop"]
+
+[sub_resource type="Environment" id="Environment_cage05"]
+background_mode = 1
+background_color = Color(0.015, 0.01, 0.02, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.22, 0.42, 1)
+ambient_light_energy = 0.53
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.55
+glow_bloom = 0.08
+glow_hdr_threshold = 1.0
+fog_enabled = true
+fog_light_color = Color(0.08, 0.04, 0.12, 1)
+fog_density = 0.012
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(28.0, 0.3, 20.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(28.0, 0.3, 20.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ceiling"]
+size = Vector3(28.0, 0.3, 20.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_long"]
+size = Vector3(28.0, 6.0, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_long"]
+size = Vector3(28.0, 6.0, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_short"]
+size = Vector3(0.3, 6.0, 20.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_short"]
+size = Vector3(0.3, 6.0, 20.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_seg"]
+size = Vector3(11.0, 6.0, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_seg"]
+size = Vector3(11.0, 6.0, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_top_beam"]
+size = Vector3(9.0, 0.5, 0.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lock_bar"]
+size = Vector3(7.2, 0.16, 0.36)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_spear_pickup"]
+size = Vector3(0.6, 2.0, 0.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gate_door"]
+size = Vector3(3.5, 5.5, 0.25)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gate_door"]
+size = Vector3(3.5, 5.5, 0.28)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pillar"]
+top_radius = 0.5
+bottom_radius = 0.55
+height = 6.0
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="BoxMesh_rubble"]
+size = Vector3(1.8, 0.02, 1.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_alcove_floor"]
+size = Vector3(8.0, 0.3, 6.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_alcove_floor"]
+size = Vector3(8.0, 0.3, 6.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_alcove_wall"]
+size = Vector3(8.0, 6.0, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_alcove_wall"]
+size = Vector3(8.0, 6.0, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_alcove_side"]
+size = Vector3(0.3, 6.0, 6.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_alcove_side"]
+size = Vector3(0.3, 6.0, 6.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_exit_zone"]
+size = Vector3(6.2, 4.0, 2.4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_header5"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.04, 0.02, 0.06, 0.9)
+border_width_left = 3
+border_color = Color(0.35, 0.78, 0.62, 1.0)
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_prompt5"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.05, 0.02, 0.07, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.85, 0.65, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_reticle5"]
+bg_color = Color(0.85, 0.95, 0.90, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg5"]
+bg_color = Color(0.12, 0.04, 0.14, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.15, 0.6, 0.9)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill5"]
+bg_color = Color(0.85, 0.15, 0.45, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_bg"]
+bg_color = Color(0.08, 0.02, 0.1, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.15, 0.45, 1.0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
+bg_color = Color(0.95, 0.1, 0.35, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_welcome5"]
+content_margin_left = 28.0
+content_margin_top = 18.0
+content_margin_right = 28.0
+content_margin_bottom = 18.0
+bg_color = Color(0.04, 0.02, 0.05, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.85, 0.65, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_objective"]
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.03, 0.02, 0.04, 0.9)
+border_width_left = 2
+border_color = Color(0.45, 0.88, 0.65, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="Cage05_Main" type="Node3D"]
+script = ExtResource("1_cage05")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_cage05")
+
+[node name="Directional_Light" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.65, 0.2, -0.72, -0.45, 0.85, -0.25, 0.6, 0.48, 0.65, 0, 14, 0)
+light_color = Color(0.75, 0.65, 0.85, 1)
+light_energy = 0.38
+shadow_enabled = true
+shadow_blur = 2.0
+
+[node name="Gate_Spotlight" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 5.5, -5.0)
+light_color = Color(0.45, 0.92, 0.78, 1)
+light_energy = 3.2
+shadow_enabled = true
+shadow_blur = 1.5
+spot_range = 18.0
+spot_attenuation = 0.7
+spot_angle = 55.0
+
+[node name="Ambient_Fill" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.8, 0)
+light_color = Color(0.68, 0.60, 0.84, 1)
+light_energy = 4.2
+omni_range = 34.0
+
+[node name="Chamber" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+
+[node name="FloorMesh" type="MeshInstance3D" parent="Chamber/Floor"]
+mesh = SubResource("BoxMesh_floor")
+
+[node name="FloorShape" type="CollisionShape3D" parent="Chamber/Floor"]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="Ceiling" type="MeshInstance3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.15, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ceiling")
+
+[node name="NorthWall" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -10.15)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/NorthWall"]
+mesh = SubResource("BoxMesh_wall_long")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/NorthWall"]
+shape = SubResource("BoxShape3D_wall_long")
+
+[node name="WestWall" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.15, 3, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/WestWall"]
+mesh = SubResource("BoxMesh_wall_short")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/WestWall"]
+shape = SubResource("BoxShape3D_wall_short")
+
+[node name="EastWall" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.15, 3, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/EastWall"]
+mesh = SubResource("BoxMesh_wall_short")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/EastWall"]
+shape = SubResource("BoxShape3D_wall_short")
+
+[node name="SouthWall_Left" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 3, 10.15)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/SouthWall_Left"]
+mesh = SubResource("BoxMesh_wall_seg")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/SouthWall_Left"]
+shape = SubResource("BoxShape3D_wall_seg")
+
+[node name="SouthWall_Right" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 3, 10.15)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/SouthWall_Right"]
+mesh = SubResource("BoxMesh_wall_seg")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/SouthWall_Right"]
+shape = SubResource("BoxShape3D_wall_seg")
+
+[node name="TeleportTarget" type="StaticBody3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -9.88)
+script = ExtResource("10_target")
+
+[node name="Gate_Frame" type="Node3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10.0)
+
+[node name="Left_Post" type="MeshInstance3D" parent="Chamber/Gate_Frame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 2.75, 0)
+mesh = SubResource("CylinderMesh_pillar")
+
+[node name="Right_Post" type="MeshInstance3D" parent="Chamber/Gate_Frame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 2.75, 0)
+mesh = SubResource("CylinderMesh_pillar")
+
+[node name="Top_Beam" type="MeshInstance3D" parent="Chamber/Gate_Frame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.5, 0)
+mesh = SubResource("BoxMesh_top_beam")
+
+[node name="Gate" type="Node3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10.0)
+
+[node name="LeftGate" type="MeshInstance3D" parent="Chamber/Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 2.75, 0)
+mesh = SubResource("BoxMesh_gate_door")
+
+[node name="LeftGateBody" type="StaticBody3D" parent="Chamber/Gate/LeftGate"]
+
+[node name="LeftGateShape" type="CollisionShape3D" parent="Chamber/Gate/LeftGate/LeftGateBody"]
+shape = SubResource("BoxShape3D_gate_door")
+
+[node name="RightGate" type="MeshInstance3D" parent="Chamber/Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.75, 2.75, 0)
+mesh = SubResource("BoxMesh_gate_door")
+
+[node name="RightGateBody" type="StaticBody3D" parent="Chamber/Gate/RightGate"]
+
+[node name="RightGateShape" type="CollisionShape3D" parent="Chamber/Gate/RightGate/RightGateBody"]
+shape = SubResource("BoxShape3D_gate_door")
+
+[node name="Gate_Lock_Bar" type="MeshInstance3D" parent="Chamber/Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, -0.22)
+mesh = SubResource("BoxMesh_lock_bar")
+
+[node name="GateStatusLight" type="OmniLight3D" parent="Chamber/Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, -0.6)
+light_color = Color(0.95, 0.22, 0.24, 1)
+light_energy = 1.6
+omni_range = 6.5
+
+[node name="Mechanism" type="Node3D" parent="Chamber"]
+
+[node name="GateMechanism" type="Node3D" parent="Chamber/Mechanism"]
+script = ExtResource("8_gate_mech")
+
+[node name="ExitAlcove" type="Node3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13.0)
+
+[node name="AlcoveFloor" type="StaticBody3D" parent="Chamber/ExitAlcove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/ExitAlcove/AlcoveFloor"]
+mesh = SubResource("BoxMesh_alcove_floor")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/ExitAlcove/AlcoveFloor"]
+shape = SubResource("BoxShape3D_alcove_floor")
+
+[node name="AlcoveCeiling" type="MeshInstance3D" parent="Chamber/ExitAlcove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.15, 0)
+mesh = SubResource("BoxMesh_alcove_floor")
+
+[node name="AlcoveBack" type="StaticBody3D" parent="Chamber/ExitAlcove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 2.85)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/ExitAlcove/AlcoveBack"]
+mesh = SubResource("BoxMesh_alcove_wall")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/ExitAlcove/AlcoveBack"]
+shape = SubResource("BoxShape3D_alcove_wall")
+
+[node name="AlcoveLeft" type="StaticBody3D" parent="Chamber/ExitAlcove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.85, 3, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/ExitAlcove/AlcoveLeft"]
+mesh = SubResource("BoxMesh_alcove_side")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/ExitAlcove/AlcoveLeft"]
+shape = SubResource("BoxShape3D_alcove_side")
+
+[node name="AlcoveRight" type="StaticBody3D" parent="Chamber/ExitAlcove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.85, 3, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Chamber/ExitAlcove/AlcoveRight"]
+mesh = SubResource("BoxMesh_alcove_side")
+
+[node name="Shape" type="CollisionShape3D" parent="Chamber/ExitAlcove/AlcoveRight"]
+shape = SubResource("BoxShape3D_alcove_side")
+
+[node name="AlcoveLight" type="OmniLight3D" parent="Chamber/ExitAlcove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 0)
+light_color = Color(0.35, 0.96, 0.65, 1)
+light_energy = 2.4
+omni_range = 8.0
+
+[node name="PassageDiscoveryZone" type="Area3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 12.2)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Chamber/PassageDiscoveryZone"]
+shape = SubResource("BoxShape3D_exit_zone")
+
+[node name="ExitZone" type="Area3D" parent="Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 27.2)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Chamber/ExitZone"]
+shape = SubResource("BoxShape3D_exit_zone")
+
+[node name="Pillars" type="Node3D" parent="Chamber"]
+
+[node name="Pillar_1" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 3, -6.5)
+mesh = SubResource("CylinderMesh_pillar")
+
+[node name="Pillar_2" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 3, -6.5)
+mesh = SubResource("CylinderMesh_pillar")
+
+[node name="Pillar_3" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 3, 6.5)
+mesh = SubResource("CylinderMesh_pillar")
+
+[node name="Pillar_4" type="MeshInstance3D" parent="Chamber/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 3, 6.5)
+mesh = SubResource("CylinderMesh_pillar")
+
+[node name="Rubble" type="Node3D" parent="Chamber"]
+
+[node name="Rubble_1" type="MeshInstance3D" parent="Chamber/Rubble"]
+transform = Transform3D(0.98, 0, 0.2, 0, 1, 0, -0.2, 0, 0.98, -12.0, 0.01, -8.0)
+mesh = SubResource("BoxMesh_rubble")
+
+[node name="Rubble_2" type="MeshInstance3D" parent="Chamber/Rubble"]
+transform = Transform3D(0.92, 0, -0.39, 0, 1, 0, 0.39, 0, 0.92, 11.5, 0.01, 7.0)
+mesh = SubResource("BoxMesh_rubble")
+
+[node name="MissionPoster" parent="Chamber" instance=ExtResource("3_poster")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 2.0, -9.82)
+poster_title = "YOUR OBJECTIVE"
+poster_body = "Find the spear. Strike the portal target. Face the forest dragon."
+poster_footer = "CAGE 05: THE FOREST TRIAL"
+accent_color = Color(0.28, 0.88, 0.66, 1)
+backing_color = Color(0.06, 0.08, 0.09, 1)
+frame_color = Color(0.18, 0.24, 0.22, 1)
+light_energy = 0.45
+
+[node name="Spear_Pickup" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.0, -2.5)
+script = ExtResource("7_spear_pickup")
+spear_scene = ExtResource("6_spear")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spear_Pickup"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+shape = SubResource("BoxShape3D_spear_pickup")
+
+[node name="InteractionArea" type="Area3D" parent="Spear_Pickup"]
+
+[node name="PickupSound" type="AudioStreamPlayer3D" parent="Spear_Pickup"]
+
+[node name="GlintLight" type="OmniLight3D" parent="Spear_Pickup"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+
+[node name="ForestRegion" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -240)
+script = ExtResource("11_forest")
+
+[node name="Dragon" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.0, -243.5)
+script = ExtResource("9_dragon")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.0)
+
+[node name="Ambient_Audio" type="AudioStreamPlayer" parent="."]
+volume_db = -14.0
+
+[node name="Completion_Sound" type="AudioStreamPlayer" parent="."]
+volume_db = -4.0
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HeaderPanel" type="PanelContainer" parent="UI/HUD"]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 20.0
+offset_right = 660.0
+offset_bottom = 110.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_header5")
+
+[node name="HeaderVBox" type="VBoxContainer" parent="UI/HUD/HeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Cage_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.96, 0.92, 1)
+theme_override_font_sizes/font_size = 15
+text = "THE CAGE  //  CAGE 05: THE FOREST TRIAL"
+
+[node name="Status_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.48, 0.92, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "OBJECTIVE: FIND AND PICK UP THE SPEAR"
+
+[node name="StatsRow" type="HBoxContainer" parent="UI/HUD/HeaderPanel/HeaderVBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HP_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.3, 0.55, 1)
+theme_override_font_sizes/font_size = 13
+text = "PLAYER HP: 100/100"
+
+[node name="HP_Bar" type="ProgressBar" parent="UI/HUD/HeaderPanel/HeaderVBox/StatsRow"]
+custom_minimum_size = Vector2(110, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg5")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill5")
+value = 100.0
+show_percentage = false
+
+[node name="Spear_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.7, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "SPEAR: IN CHAMBER"
+
+[node name="Gate_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.45, 0.32, 1)
+theme_override_font_sizes/font_size = 13
+text = "EXIT: LOCKED"
+
+[node name="Boss_HP_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox/StatsRow"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.15, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "DRAGON HP: 300/300"
+
+[node name="Boss_HP_Bar" type="ProgressBar" parent="UI/HUD/HeaderPanel/HeaderVBox/StatsRow"]
+visible = false
+custom_minimum_size = Vector2(150, 16)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_boss_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")
+value = 100.0
+show_percentage = false
+
+[node name="Phase_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox/StatsRow"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.45, 1)
+theme_override_font_sizes/font_size = 12
+text = "FLYING"
+
+[node name="Flashlight_Label" type="Label" parent="UI/HUD/HeaderPanel/HeaderVBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.8, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "FLASHLIGHT: IN BAG [F]"
+
+[node name="Reticle" type="Panel" parent="UI/HUD"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -3.0
+offset_top = -3.0
+offset_right = 3.0
+offset_bottom = 3.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(3, 3)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_reticle5")
+
+[node name="DrawMeterPanel" type="VBoxContainer" parent="UI/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -90.0
+offset_top = 24.0
+offset_right = 90.0
+offset_bottom = 66.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="DrawBar" type="ProgressBar" parent="UI/HUD/DrawMeterPanel"]
+custom_minimum_size = Vector2(180, 10)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg5")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill5")
+value = 0.0
+show_percentage = false
+
+[node name="AmmoCountLabel" type="Label" parent="UI/HUD/DrawMeterPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.98, 0.86, 1)
+theme_override_font_sizes/font_size = 13
+text = "ARROWS: 0  (READY)"
+horizontal_alignment = 1
+
+[node name="Interact_Prompt" type="PanelContainer" parent="UI/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -128.0
+offset_right = 220.0
+offset_bottom = -84.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_prompt5")
+
+[node name="Prompt_Label" type="Label" parent="UI/HUD/Interact_Prompt"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 0.92, 1)
+theme_override_font_sizes/font_size = 14
+text = "PRESS E TO PICK UP SPEAR"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Controls_Hint" type="Label" parent="UI/HUD"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -40.0
+offset_right = 860.0
+offset_bottom = -16.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.75, 0.86, 0.78, 0.85)
+theme_override_font_sizes/font_size = 12
+text = "WASD Move · Mouse Look · E Interact · Q/LMB Throw Spear · F Torch · C Camera · Esc Cursor"
+
+[node name="Objective_Panel" type="PanelContainer" parent="UI/HUD"]
+visible = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -290.0
+offset_top = 124.0
+offset_right = 290.0
+offset_bottom = 166.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_objective")
+
+[node name="Objective_Label" type="Label" parent="UI/HUD/Objective_Panel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.96, 0.90, 1)
+theme_override_font_sizes/font_size = 15
+text = "EXPLORE THE CHAMBER AND PICK UP THE SPEAR [E]"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="WelcomeBanner" type="PanelContainer" parent="UI/HUD"]
+visible = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 180.0
+offset_right = 280.0
+offset_bottom = 266.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_welcome5")
+
+[node name="VBox" type="VBoxContainer" parent="UI/HUD/WelcomeBanner"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Title" type="Label" parent="UI/HUD/WelcomeBanner/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.98, 0.94, 1)
+theme_override_font_sizes/font_size = 28
+text = "WELCOME TO CAGE 05"
+horizontal_alignment = 1
+
+[node name="Sub" type="Label" parent="UI/HUD/WelcomeBanner/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.90, 0.72, 1)
+theme_override_font_sizes/font_size = 16
+text = "THE FOREST TRIAL"
+horizontal_alignment = 1
+
+[node name="NoticePanel" type="PanelContainer" parent="UI/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -290.0
+offset_top = 180.0
+offset_right = 290.0
+offset_bottom = 258.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_welcome5")
+
+[node name="VBox" type="VBoxContainer" parent="UI/HUD/NoticePanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Title" type="Label" parent="UI/HUD/NoticePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 0.94, 1)
+theme_override_font_sizes/font_size = 22
+text = "NOTICE"
+horizontal_alignment = 1
+
+[node name="Sub" type="Label" parent="UI/HUD/NoticePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.94, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+
+[node name="CoinHUD" parent="UI/HUD" instance=ExtResource("4_coin_hud")]
+layout_mode = 1
+
+[node name="BowShopDashboard" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("12_shop")
+
+[node name="TeleportFlash" type="ColorRect" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.18, 0.85, 0.62, 0)
+
+[node name="CompletionOverlay" parent="UI" instance=ExtResource("5_comp_overlay")]

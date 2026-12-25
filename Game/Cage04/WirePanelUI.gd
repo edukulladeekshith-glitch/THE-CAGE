@@ -229,7 +229,9 @@ func _handle_solved() -> void:
 	sfx_player.stream = ProceduralAudio.create_power_restore()
 	sfx_player.play()
 	power_restored.emit()
-	get_tree().create_timer(0.85).timeout.connect(func():
+	var tw_close := create_tween()
+	tw_close.tween_interval(0.85)
+	tw_close.tween_callback(func():
 		if visible and _is_solved:
 			close_panel()
 	)

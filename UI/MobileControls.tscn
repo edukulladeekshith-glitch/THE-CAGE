@@ -186,12 +186,29 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -208.0
+offset_left = -288.0
 offset_top = 64.0
 offset_right = -8.0
 offset_bottom = 144.0
 grow_horizontal = 0
 mouse_filter = 2
+
+[node name="PauseBtn" type="Button" parent="SafeRoot/TopRightAnchor"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -278.0
+offset_top = 0.0
+offset_right = -192.0
+offset_bottom = 68.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+text = "PAUSE
+||"
 
 [node name="CameraBtn" type="Button" parent="SafeRoot/TopRightAnchor"]
 layout_mode = 1
@@ -286,27 +303,26 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="DoubleBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
+[node name="JabBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -84.0
+offset_left = -260.0
 offset_top = -84.0
-offset_right = -4.0
+offset_right = -176.0
 offset_bottom = -4.0
 grow_horizontal = 0
 grow_vertical = 0
 focus_mode = 0
 theme_override_colors/font_color = Color(1, 0.92, 0.94, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_combat")
-text = "DOUBLE
-20x2"
+text = "JAB\n(A)"
 
-[node name="PunchBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
+[node name="CrossBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -314,39 +330,37 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -174.0
-offset_top = -80.0
-offset_right = -98.0
+offset_top = -84.0
+offset_right = -90.0
 offset_bottom = -4.0
 grow_horizontal = 0
 grow_vertical = 0
 focus_mode = 0
 theme_override_colors/font_color = Color(1, 0.92, 0.94, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_combat")
-text = "PUNCH
-20"
+text = "CROSS\n(D)"
 
-[node name="KickBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
+[node name="HookBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -84.0
-offset_top = -172.0
+offset_left = -88.0
+offset_top = -84.0
 offset_right = -4.0
-offset_bottom = -96.0
+offset_bottom = -4.0
 grow_horizontal = 0
 grow_vertical = 0
 focus_mode = 0
 theme_override_colors/font_color = Color(1, 0.92, 0.94, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_combat")
-text = "KICK
-30"
+text = "HOOK\n(Z)"
 
-[node name="BlockBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
+[node name="UppercutBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -355,16 +369,53 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -174.0
 offset_top = -168.0
-offset_right = -98.0
-offset_bottom = -96.0
+offset_right = -90.0
+offset_bottom = -88.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_combat")
+text = "UPPERCUT\n(X)"
+
+[node name="KickBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -88.0
+offset_top = -168.0
+offset_right = -4.0
+offset_bottom = -88.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.92, 0.94, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_combat")
+text = "KICK\n(S)"
+
+[node name="BlockBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -168.0
+offset_right = -176.0
+offset_bottom = -88.0
 grow_horizontal = 0
 grow_vertical = 0
 focus_mode = 0
 theme_override_colors/font_color = Color(0.88, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_defense")
-text = "BLOCK
-HOLD"
+text = "BLOCK\nHOLD"
 
 [node name="DodgeBtn" type="Button" parent="SafeRoot/RightAnchor/CombatCluster"]
 layout_mode = 1
@@ -373,14 +424,14 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -258.0
-offset_top = -80.0
-offset_right = -188.0
-offset_bottom = -10.0
+offset_left = -260.0
+offset_top = -252.0
+offset_right = -176.0
+offset_bottom = -172.0
 grow_horizontal = 0
 grow_vertical = 0
 focus_mode = 0
 theme_override_colors/font_color = Color(0.88, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_defense")
-text = "DODGE"
+text = "DODGE\n(SPACE)"

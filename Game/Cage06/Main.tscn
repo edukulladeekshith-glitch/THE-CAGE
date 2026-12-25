@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Game/Cage06/LockdownEpisodeController.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://Scripts/Core/PlayerController.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://UI/CoinHUD.tscn" id="3_coinhud"]
+[ext_resource type="PackedScene" path="res://UI/CompletionRewardOverlay.tscn" id="4_comp"]
+
+[sub_resource type="Environment" id="Environment_lockdown"]
+background_mode = 1
+background_color = Color(0.04, 0.05, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.22, 0.26, 0.32, 1)
+ambient_light_energy = 0.78
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.38
+glow_bloom = 0.12
+fog_enabled = true
+fog_light_color = Color(0.08, 0.10, 0.14, 1)
+fog_density = 0.007
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_ctrl")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_lockdown")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.35, 0.35, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 12, 0)
+light_energy = 0.08
+shadow_enabled = false
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 13.8)
+
+[node name="UI" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="CoinHUD" parent="UI" instance=ExtResource("3_coinhud")]
+
+[node name="Completion_Overlay" parent="UI" instance=ExtResource("4_comp")]

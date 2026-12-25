@@ -1,0 +1,294 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://UI/Settings.gd" id="1_settings_gd"]
+
+[node name="Settings" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings_gd")
+
+[node name="BackgroundColorRect" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.024, 0.032, 0.055, 1)
+
+[node name="MainFrame" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = 28.0
+offset_right = -48.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FrameVBox" type="VBoxContainer" parent="MainFrame"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderRow" type="HBoxContainer" parent="MainFrame/FrameVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleBox" type="VBoxContainer" parent="MainFrame/FrameVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="MainFrame/FrameVBox/HeaderRow/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "SYSTEM CONFIGURATION"
+
+[node name="SubtitleLabel" type="Label" parent="MainFrame/FrameVBox/HeaderRow/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.80, 0.94, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "AUDIO, GRAPHICS & CONTROLLER CALIBRATION // THE CAGE"
+
+[node name="Scroll" type="ScrollContainer" parent="MainFrame/FrameVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ContentBox" type="VBoxContainer" parent="MainFrame/FrameVBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="AudioCard" type="PanelContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox"]
+layout_mode = 2
+
+[node name="AudioBox" type="VBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AudioLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.82, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+text = "AUDIO SETTINGS"
+
+[node name="MasterVolume" type="HBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="MasterLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox/MasterVolume"]
+layout_mode = 2
+custom_minimum_size = Vector2(240, 0)
+theme_override_colors/font_color = Color(0.86, 0.91, 0.98, 1)
+text = "MASTER VOLUME"
+
+[node name="MasterSlider" type="HSlider" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox/MasterVolume"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(240, 28)
+max_value = 1.0
+step = 0.01
+value = 0.8
+
+[node name="MusicBox" type="HBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="MusicLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox/MusicBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(240, 0)
+theme_override_colors/font_color = Color(0.86, 0.91, 0.98, 1)
+text = "MUSIC VOLUME"
+
+[node name="MusicSlider" type="HSlider" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox/MusicBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(240, 28)
+max_value = 1.0
+step = 0.01
+value = 0.8
+
+[node name="SFXBox" type="HBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SFXLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox/SFXBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(240, 0)
+theme_override_colors/font_color = Color(0.86, 0.91, 0.98, 1)
+text = "SFX VOLUME"
+
+[node name="SFXSlider" type="HSlider" parent="MainFrame/FrameVBox/Scroll/ContentBox/AudioCard/AudioBox/SFXBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(240, 28)
+max_value = 1.0
+step = 0.01
+value = 0.8
+
+[node name="GraphicsCard" type="PanelContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox"]
+layout_mode = 2
+
+[node name="GraphicsBox" type="VBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/GraphicsCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="GraphicsLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/GraphicsCard/GraphicsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.82, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+text = "GRAPHICS SETTINGS"
+
+[node name="QualityPreset" type="HBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/GraphicsCard/GraphicsBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="QualityLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/GraphicsCard/GraphicsBox/QualityPreset"]
+layout_mode = 2
+custom_minimum_size = Vector2(240, 0)
+theme_override_colors/font_color = Color(0.86, 0.91, 0.98, 1)
+text = "QUALITY PRESET"
+
+[node name="QualityDropdown" type="OptionButton" parent="MainFrame/FrameVBox/Scroll/ContentBox/GraphicsCard/GraphicsBox/QualityPreset"]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 36)
+
+[node name="FullscreenBox" type="HBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/GraphicsCard/GraphicsBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="FullscreenLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/GraphicsCard/GraphicsBox/FullscreenBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(240, 0)
+theme_override_colors/font_color = Color(0.86, 0.91, 0.98, 1)
+text = "FULLSCREEN"
+
+[node name="FullscreenToggle" type="CheckButton" parent="MainFrame/FrameVBox/Scroll/ContentBox/GraphicsCard/GraphicsBox/FullscreenBox"]
+layout_mode = 2
+text = "Enabled"
+
+[node name="ControlsCard" type="PanelContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox"]
+layout_mode = 2
+
+[node name="ControlsBox" type="VBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ControlsLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.82, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+text = "CONTROLS & CAMERA"
+
+[node name="MouseSensitivity" type="HBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="MouseSensitivityLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/MouseSensitivity"]
+layout_mode = 2
+custom_minimum_size = Vector2(240, 0)
+theme_override_colors/font_color = Color(0.86, 0.91, 0.98, 1)
+text = "MOUSE SENSITIVITY"
+
+[node name="MouseSensitivitySlider" type="HSlider" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/MouseSensitivity"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(240, 28)
+min_value = 0.0008
+max_value = 0.008
+step = 0.0001
+value = 0.0025
+
+[node name="TouchLookSensitivity" type="HBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TouchLookLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/TouchLookSensitivity"]
+layout_mode = 2
+custom_minimum_size = Vector2(240, 0)
+theme_override_colors/font_color = Color(0.86, 0.91, 0.98, 1)
+text = "TOUCH LOOK SENSITIVITY"
+
+[node name="TouchLookSlider" type="HSlider" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/TouchLookSensitivity"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(240, 28)
+min_value = 0.002
+max_value = 0.011
+step = 0.0002
+value = 0.005
+
+[node name="InvertYBox" type="HBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="InvertYLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/InvertYBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(240, 0)
+theme_override_colors/font_color = Color(0.86, 0.91, 0.98, 1)
+text = "INVERT CAMERA Y"
+
+[node name="InvertYToggle" type="CheckButton" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/InvertYBox"]
+layout_mode = 2
+text = "Inverted"
+
+[node name="CameraOptionsBox" type="HBoxContainer" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CameraLabel" type="Label" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/CameraOptionsBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(240, 0)
+theme_override_colors/font_color = Color(0.86, 0.91, 0.98, 1)
+text = "CAMERA MODE"
+
+[node name="CameraOption1" type="Button" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/CameraOptionsBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(150, 38)
+text = "Mode A (Wide 3P)"
+
+[node name="CameraOption2" type="Button" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/CameraOptionsBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 38)
+text = "Mode B (Over-shoulder)"
+
+[node name="CameraOption3" type="Button" parent="MainFrame/FrameVBox/Scroll/ContentBox/ControlsCard/ControlsBox/CameraOptionsBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(120, 38)
+text = "First Person"
+
+[node name="StatusLabel" type="Label" parent="MainFrame/FrameVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.48, 0.92, 0.68, 1)
+text = ""
+
+[node name="ActionRow" type="HBoxContainer" parent="MainFrame/FrameVBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 2
+
+[node name="DefaultsBtn" type="Button" parent="MainFrame/FrameVBox/ActionRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(190, 44)
+theme_override_font_sizes/font_size = 15
+text = "RESTORE DEFAULTS"
+
+[node name="CancelBtn" type="Button" parent="MainFrame/FrameVBox/ActionRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(160, 44)
+theme_override_font_sizes/font_size = 15
+text = "BACK / CANCEL"
+
+[node name="ApplyBtn" type="Button" parent="MainFrame/FrameVBox/ActionRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(160, 44)
+theme_override_font_sizes/font_size = 16
+text = "APPLY & SAVE"
